@@ -1,0 +1,752 @@
+/* منصة اقرأ — تطبيق الصفحة الواحدة */
+(function(){
+'use strict';
+const D = window.IQRA_DATA, UI = D.ui, AUDIO = D.audio;
+const $ = (s,r)=> (r||document).querySelector(s);
+const view = $('#view');
+const STAGES = [
+ {id:'letters',  cls:'s-letters',  label:UI.letters,  ico:'ico-letters.svg',  badge:'letters',  ins:UI.ins_letters,  n:()=>D.letters.length},
+ {id:'harakat',  cls:'s-harakat',  label:UI.harakat,  ico:'ico-harakat.svg',  badge:'harakat',  ins:UI.ins_drill,    n:()=>D.harakat.length},
+ {id:'madd',     cls:'s-madd',     label:UI.madd,     ico:'ico-madd.svg',     badge:'madd',     ins:UI.ins_drill,    n:()=>D.madd.length},
+ {id:'sukun',    cls:'s-sukun',    label:UI.sukun,    ico:'ico-sukun.svg',    badge:'sukun',    ins:UI.ins_drill,    n:()=>D.sukun.length},
+ {id:'tanween',  cls:'s-tanween',  label:UI.tanween,  ico:'ico-tanween.svg',  badge:'tanween',  ins:UI.ins_drill,    n:()=>D.tanween.length},
+ {id:'shadda',   cls:'s-shadda',   label:UI.shadda,   ico:'ico-shadda.svg',   badge:'shadda',   ins:UI.ins_drill,    n:()=>D.shadda.length},
+ {id:'reading',  cls:'s-reading',  label:UI.reading,  ico:'ico-reading.svg',  badge:'reading',  ins:UI.ins_reading,  n:()=>D.words.length+D.sentences.length}
+];
+const KEY='iqra_progress_v1';
+let P = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||def(); }catch(e){ return def(); } }
+function def(){ return {letters:{},drills:{},board:{},badges:{},testPassed:false,name:''}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} }
+function stageDone(id){
+  if(id==='letters') return Object.keys(P.letters).length>=D.letters.length;
+  if(id==='reading') return (P.drills.reading_words||0)>=D.words.length && (P.drills.reading_sent||0)>=D.sentences.length;
+  return (P.drills[id]||0) >= D[id].length;
+}
+function grantBadges(){
+  STAGES.forEach(s=>{ if(stageDone(s.id) && !P.badges[s.badge]){ P.badges[s.badge]=true; save(); celebrate(UI['badge_'+s.badge]||UI.praise);} });
+  if(P.testPassed && !P.badges.literacy){ P.badges.literacy=true; save(); celebrate(UI.badge_literacy); }
+}
+let ctx=null, arVoice=null;
+function actx(){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return ctx; }
+function pickVoice(){
+  if(!('speechSynthesis' in window)) return;
+  const vs=speechSynthesis.getVoices()||[];
+  arVoice = vs.find(v=>/ar[-_]EG/i.test(v.lang)) || vs.find(v=>/^ar/i.test(v.lang)) || null;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+let curAudio=null;
+function say(text, opts){
+  opts=opts||{};
+  const file = AUDIO[text];
+  if(file){
+    try{
+      if(curAudio){ curAudio.pause(); }
+      curAudio = new Audio('audio/'+file);
+      curAudio.volume = opts.vol||1;
+      const p=curAudio.play();
+      if(p&&p.catch) p.catch(()=>speak(text));
+      return;
+    }catch(e){}
+  }
+  speak(text);
+}
+function speak(text){
+  if(!('speechSynthesis' in window)){ flash(); return; }
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='ar-EG'; u.rate=.85;
+    if(arVoice) u.voice=arVoice;
+    u.onerror=()=>flash();
+    speechSynthesis.speak(u);
+  }catch(e){ flash(); }
+}
+function flash(){ const f=$('#fx'); f.innerHTML='<div class="pop" style="font-size:64px">🔊</div>'; setTimeout(()=>f.innerHTML='',700); }
+function chime(kind){
+  const c=actx(); if(!c) return;
+  const now=c.currentTime;
+  const mk=(f,t0,dur,type,gain)=>{ const o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.value=f; g.gain.value=0; o.connect(g); g.connect(c.destination);
+    g.gain.setValueAtTime(0,now+t0); g.gain.linearRampToValueAtTime(gain||.18,now+t0+.02);
+    g.gain.exponentialRampToValueAtTime(.001,now+t0+dur); o.start(now+t0); o.stop(now+t0+dur+.02); };
+  if(kind==='ok'){ mk(660,0,.18); mk(990,.1,.25); }
+  else if(kind==='bad'){ mk(220,0,.22,'triangle',.14); mk(165,.12,.25,'triangle',.12); }
+  else if(kind==='clap'){ for(let i=0;i<9;i++){ mk(300+Math.random()*900, i*0.11, .09,'square',.05); } mk(880,.05,.3,'sine',.12); }
+}
+function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
+function icon(name,cls){ return '<img class="'+(cls||'')+'" src="icons/'+name+'" alt="">'; }
+function twemoji(cp,cls){ return '<img class="'+(cls||'')+'" src="icons/'+cp+'.svg" alt="">'; }
+function toast(msg,ms){ const t=$('#toast'); t.innerHTML='<div class="t-in">'+msg+'</div>'; t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms||1600); }
+function celebrate(text){
+  chime('clap'); setTimeout(()=>say(text), 250);
+  const f=$('#fx'); f.innerHTML='<div class="pop">🎉</div>'; setTimeout(()=>f.innerHTML='',800);
+}
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function stars(n,total){
+  let h='<div class="stars">'; for(let i=0;i<total;i++) h+='<span class="star'+(i<n?' on':'')+'"></span>'; return h+'</div>';
+}
+let lastIns='';
+function setIns(t){ lastIns=t; }
+$('#btnSay').addEventListener('click',()=>{ say(lastIns||UI.ins_home); });
+
+
+function usedLetters(){
+  const set={};
+  D.words.forEach(function(w){ w.w.split('').forEach(function(c){ set[c]=1; }); });
+  D.letters.forEach(function(l){ set[l.g]=1; });
+  D.papers.forEach(function(p){
+    p.build.forEach(function(b){ b[0].split('').forEach(function(c){ set[c]=1; }); });
+    p.dictation.forEach(function(w){ w.split('').forEach(function(c){ set[c]=1; }); });
+  });
+  return set;
+}
+function countMap(str){ const m={}; for(let i=0;i<str.length;i++){ m[str[i]]=(m[str[i]]||0)+1; } return m; }
+function canForm(target, avail){
+  const need=countMap(target);
+  for(const ch in need){ if((avail[ch]||0) < need[ch]) return false; }
+  return true;
+}
+function distractors(word){
+  const order=['ث','ظ','ض','غ','ذ','ط','ص','ح','خ','ز','ش','ق','ف','ج','ع','ل','ن','م','ب','ت'];
+  const out=[];
+  for(let i=0;i<order.length && out.length<2;i++){
+    const c=order[i];
+    if(word.indexOf(c)>=0) continue;
+    const trial=word.split('').concat(out,[c]);
+    const avail=countMap(trial.join(''));
+    const bad=D.words.some(function(w){ return w.w!==word && canForm(w.w, avail); });
+    if(!bad) out.push(c);
+  }
+  return out;
+}
+
+const routes = {};
+function go(h){ if(location.hash===h) render(); else location.hash=h; }
+window.addEventListener('hashchange', render);
+function render(){
+  const h=location.hash||'#/home';
+  const parts=h.replace(/^#\//,'').split('/');
+  const r=routes[parts[0]]||routes.home;
+  view.innerHTML='';
+  r(parts.slice(1));
+  view.focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+
+routes.home = function(){
+  setIns(UI.ins_home);
+  const tiles = STAGES.map(s=>{
+    const done = stageDone(s.id);
+    return '<a class="tile '+s.cls+'" href="#/stage/'+s.id+'" data-say="'+s.label+'">'+
+      '<span class="t-badge">'+(done?'⭐':'')+'</span>'+
+      icon(s.ico,'t-ico')+'<span class="t-lbl">'+s.label+'</span></a>';
+  }).join('');
+  const extra = [
+    [UI.exam, 'ico-exam.svg', '#/exam'],
+    [UI.practice, 'ico-practice.svg', '#/practice'],
+    [UI.finaltest, 'ico-test.svg', '#/finaltest'],
+    [UI.badges, 'ico-badges.svg', '#/badges'],
+    [UI.cert, 'ico-cert.svg', '#/cert'],
+    [UI.videos, 'ico-videos.svg', '#/videos'],
+    [UI.books, 'ico-books.svg', '#/books'],
+    [UI.about, 'ico-about.svg', '#/about']
+  ].map(x=>'<a class="tile" href="'+x[2]+'" data-say="'+x[0]+'">'+icon(x[1],'t-ico')+'<span class="t-lbl">'+x[0]+'</span></a>').join('');
+  view.appendChild(el('<div><h2 class="title">'+icon('ico-home.svg','t-ico')+' '+UI.home+'</h2>'+
+    '<div class="grid">'+tiles+'</div><h3 class="title" style="font-size:26px;margin-top:18px">'+UI.exam+'</h3>'+
+    '<div class="grid">'+extra+'</div></div>'));
+  bindSay();
+  say(UI.ins_home);
+};
+function bindSay(){
+  view.querySelectorAll('[data-say]').forEach(n=>{
+    n.addEventListener('pointerdown',()=>{ say(n.getAttribute('data-say')); n.classList.add('shake'); setTimeout(()=>n.classList.remove('shake'),420); });
+  });
+}
+
+routes.stage = function(p){
+  const id=p[0];
+  if(id==='letters') return lettersGrid();
+  if(id==='reading') return readingHome();
+  return drillScreen(id);
+};
+function lettersGrid(){
+  setIns(UI.ins_letters);
+  let h='<h2 class="title">'+icon('ico-letters.svg','t-ico')+' '+UI.letters+'</h2>';
+  h+='<div class="letters-grid">';
+  D.letters.forEach((l,i)=>{
+    const done=P.letters[l.id];
+    h+='<button class="lcard'+(done?' done':'')+'" data-i="'+i+'" aria-label="'+l.name+'">'+l.g+
+       (done?'<span class="st">★</span>':'')+'</button>';
+  });
+  h+='</div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  view.querySelectorAll('.lcard').forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.i; say(D.letters[i].name); setTimeout(()=>go('#/letter/'+i),260);
+  }));
+  say(UI.ins_letters);
+}
+routes.letter = function(p){
+  const i=+p[0], L=D.letters[i];
+  setIns(UI.ins_letter);
+  const w=L.word;
+  const marked = w.replace(L.g, '<b>'+L.g+'</b>');
+  view.appendChild(el('<div>'+
+    '<h2 class="title">'+L.name+'</h2>'+
+    '<div class="big-letter" data-say="'+L.name+'">'+L.g+'</div>'+
+    '<div class="forms">'+L.forms.map(f=>'<button class="form-chip" data-say="'+L.name+'">'+f+'</button>').join('')+'</div>'+
+    '<div class="vrow">'+['َ','ِ','ُ'].map(v=>'<button class="vbtn" data-say="'+L.g+v+'">'+L.g+v+'</button>').join('')+'</div>'+
+    '<div class="word-card"><span class="w-ico">'+twemoji(L.icon)+'</span><span class="w-txt">'+marked+'</span></div>'+
+    '<div class="row">'+
+      '<button class="btn primary" id="bListen" data-say="'+w+'">🔊 '+w+'</button>'+
+      '<a class="btn amber" href="#/board/'+i+'">✍️ اكتب الحرف</a>'+
+    '</div>'+
+    '<div class="row">'+
+      '<button class="btn" id="bDrill">🎯 تمرين</button>'+
+      '<a class="btn" href="#/letters">← كل الحروف</a>'+
+    '</div>'+
+  '</div>'));
+  bindSay();
+  view.querySelector('#bDrill').addEventListener('click',()=>startLetterQuiz(i));
+  setTimeout(()=>say(L.name),200);
+  setTimeout(()=>say(L.g+'َ'),900);
+};
+function startLetterQuiz(i){
+  const L=D.letters[i];
+  const conf = ['ب','ت','ث','ن','ي','س','ش','ص','ض','د','ذ','ر','ز','ج','ح','خ','ع','غ','ف','ق','ك','ل','م','ه','و','أ','ط','ظ'];
+  const opts=[L.g];
+  while(opts.length<4){ const c=conf[Math.floor(Math.random()*conf.length)]; if(!opts.includes(c)) opts.push(c); }
+  renderQuiz({sayText:L.name, options:shuffle(opts), answer:L.g, type:'text',
+    onPass:()=>{ P.letters[L.id]=true; save(); grantBadges(); },
+    next:()=>{ const n=i+1; if(n<D.letters.length) go('#/letter/'+n); else go('#/letters'); }});
+}
+function renderQuiz(cfg){
+  setIns(UI.ins_drill);
+  view.innerHTML='';
+  const wrap=el('<div><div class="row" style="margin:0 0 10px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button></div>'+
+    '<div class="opt-grid" id="opts"></div><div class="row" id="after"></div></div>');
+  view.appendChild(wrap);
+  const grid=wrap.querySelector('#opts');
+  cfg.options.forEach(o=>{
+    const b=el('<button class="opt'+(cfg.type==='pic'?' pic':'')+'">'+(cfg.type==='pic'?twemoji(o):o)+'</button>');
+    b.addEventListener('click',()=>{
+      if(cfg.type!=='pic') say(o);
+      if(o===cfg.answer){
+        b.classList.add('ok'); chime('ok'); celebrate(UI.praise2);
+        if(cfg.onPass) cfg.onPass();
+        const after=wrap.querySelector('#after');
+        after.innerHTML='';
+        const nb=el('<button class="btn primary">'+UI.next+' ➜</button>');
+        nb.addEventListener('click',cfg.next); after.appendChild(nb);
+        grid.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+      } else {
+        b.classList.add('bad','shake'); chime('bad'); say(UI.wrong);
+        setTimeout(()=>b.classList.remove('bad','shake'),700);
+        if(cfg.onFail) cfg.onFail();
+      }
+    });
+    grid.appendChild(b);
+  });
+  wrap.querySelector('#bReplay').addEventListener('click',()=>say(cfg.sayText));
+  setTimeout(()=>say(cfg.sayText),150);
+}
+function drillScreen(id){
+  const items=D[id]; const s=STAGES.find(x=>x.id===id);
+  setIns(s.ins);
+  let idx=0;
+  function step(){
+    if(idx>=items.length){
+      P.drills[id]=items.length; save(); grantBadges();
+      view.innerHTML='';
+      view.appendChild(el('<div><h2 class="title">'+s.label+'</h2>'+stars(items.length,items.length)+
+        '<div class="row"><a class="btn primary" href="#/home">'+UI.home_btn+'</a>'+
+        '<button class="btn" id="again">'+UI.retry+'</button></div></div>'));
+      view.querySelector('#again').addEventListener('click',()=>{idx=0;step();});
+      return;
+    }
+    const it=items[idx];
+    renderQuiz({sayText:it.q, options:shuffle(it.opts), answer:it.opts[it.a], type:'text',
+      next:()=>{ idx++; step(); }});
+    const bar=el('<div class="score-bar"><i style="width:'+Math.round(idx/items.length*100)+'%"></i></div>');
+    view.appendChild(bar);
+  }
+  step();
+}
+function readingHome(){
+  setIns(UI.ins_reading);
+  view.appendChild(el('<div><h2 class="title">'+icon('ico-reading.svg','t-ico')+' '+UI.reading+'</h2>'+
+    '<div class="grid"><a class="tile s-reading" href="#/words" data-say="كلمات">'+icon('ico-word.svg','t-ico')+'<span class="t-lbl">كلمات</span></a>'+
+    '<a class="tile s-reading" href="#/sentences" data-say="جمل">'+icon('ico-sentence.svg','t-ico')+'<span class="t-lbl">جمل</span></a></div></div>'));
+  bindSay(); say(UI.ins_reading);
+}
+routes.words=function(){
+  let idx=0;
+  function step(){
+    if(idx>=D.words.length){ P.drills.reading_words=D.words.length; save(); grantBadges(); go('#/stage/reading'); return; }
+    const w=D.words[idx];
+    const others=shuffle(D.words.filter(x=>x.w!==w.w)).slice(0,2).map(x=>x.w);
+    view.innerHTML='';
+    view.appendChild(el('<div><div class="word-card"><span class="w-ico">'+twemoji(w.icon)+'</span>'+
+      '<span class="w-txt">؟</span></div><div class="opt-grid" id="opts"></div></div>'));
+    const grid=view.querySelector('#opts');
+    shuffle([w.w].concat(others)).forEach(o=>{
+      const b=el('<button class="opt">'+o+'</button>');
+      b.addEventListener('click',()=>{
+        say(o);
+        if(o===w.w){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++; setTimeout(step,900); }
+        else { b.classList.add('bad','shake'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad','shake'),700); }
+      });
+      grid.appendChild(b);
+    });
+    say('دوس على الكلمة الصح');
+  }
+  step();
+};
+routes.sentences=function(){
+  let idx=0;
+  function step(){
+    if(idx>=D.sentences.length){ P.drills.reading_sent=D.sentences.length; save(); grantBadges(); go('#/stage/reading'); return; }
+    const s=D.sentences[idx];
+    const others=shuffle(D.sentences.filter(x=>x.s!==s.s)).slice(0,2).map(x=>x.icon);
+    view.innerHTML='';
+    view.appendChild(el('<div><div class="card" style="text-align:center"><div style="font-size:30px;font-weight:800;line-height:1.6">'+s.s+'</div>'+
+      '<div class="row"><button class="btn" id="bR">🔊 '+UI.read_sentence+'</button></div></div>'+
+      '<div class="opt-grid" id="opts"></div></div>'));
+    const grid=view.querySelector('#opts');
+    shuffle([s.icon].concat(others)).forEach(ic=>{
+      const b=el('<button class="opt pic">'+twemoji(ic)+'</button>');
+      b.addEventListener('click',()=>{
+        if(ic===s.icon){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++; setTimeout(step,900); }
+        else { b.classList.add('bad','shake'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad','shake'),700); }
+      });
+      grid.appendChild(b);
+    });
+    view.querySelector('#bR').addEventListener('click',()=>say(s.s));
+    setTimeout(()=>say(s.s),200);
+  }
+  step();
+};
+routes.badges=function(){
+  setIns(UI.ins_badges);
+  const list=STAGES.map(s=>[s.badge, s.label]).concat([['literacy','وسام محو الأمية']]);
+  let h='<h2 class="title">'+icon('ico-badges.svg','t-ico')+' '+UI.badges+'</h2><div class="badges-grid">';
+  list.forEach(function(pair){
+    const b=pair[0], label=pair[1];
+    const st=STAGES.filter(function(x){return x.badge===b;})[0];
+    const on=!!P.badges[b] || (st && stageDone(st.id)) || (b==='literacy' && P.testPassed);
+    h+='<div class="badge'+(on?' on':'')+'" data-say="'+(on?'مبروك، خدت وسام '+label:'لسه مقفول، خلص '+label)+'">'+
+       icon('badge-'+b+'.svg','b-ico')+'<div class="b-lbl">'+label+'</div><div class="b-state">'+(on?'✔ '+UI.done:UI.locked)+'</div></div>';
+  });
+  h+='</div>';
+  if(P.badges.literacy) h+='<div class="row"><a class="btn amber" href="#/cert">🏅 '+UI.cert+'</a></div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  bindSay(); say(UI.ins_badges);
+};
+routes.board=function(p){
+  const i=+p[0], L=D.letters[i];
+  const mode = p[1]==='hw' ? 'hw' : 'free';
+  setIns('اكتب الحرف بإيدك فوق الشبح');
+  view.innerHTML='';
+  const wrap=el('<div><h2 class="title">✍️ '+L.g+' — '+L.name+'</h2>'+
+    '<div class="board-wrap"><canvas id="cv" width="512" height="512"></canvas></div>'+
+    '<div class="score-bar"><i id="sb"></i></div>'+
+    '<div class="board-tools">'+
+      '<button class="btn" id="bClear">🧽 امسح</button>'+
+      '<button class="btn amber" id="bShow">👁️ وريني الحرف</button>'+
+      '<button class="btn primary" id="bCheck">✔️ صحّح</button>'+
+    '</div>'+
+    '<div class="row" id="after"></div>'+
+    (mode==='hw'?'<p class="muted" style="text-align:center">الواجب: اكتب الحرف ٣ مرات</p>':'')+
+    '</div>');
+  view.appendChild(wrap);
+  const cv=wrap.querySelector('#cv'), g=cv.getContext('2d');
+  const W=512,H=512;
+  const mask=document.createElement('canvas'); mask.width=W; mask.height=H;
+  const mg=mask.getContext('2d');
+  mg.fillStyle='#000'; mg.textAlign='center'; mg.textBaseline='middle';
+  mg.font='700 380px "Cairo","Tajawal",Tahoma,sans-serif';
+  mg.fillText(L.g, W/2, H/2+10);
+  const mdata=mg.getImageData(0,0,W,H).data;
+  const ghost=[];
+  for(let y=0;y<H;y+=3) for(let x=0;x<W;x+=3){ if(mdata[(y*W+x)*4+3]>128) ghost.push([x,y]); }
+  function paintGhost(){
+    g.clearRect(0,0,W,H);
+    g.fillStyle='#EDE7D8';
+    g.textAlign='center'; g.textBaseline='middle';
+    g.font='700 380px "Cairo","Tajawal",Tahoma,sans-serif';
+    g.fillText(L.g, W/2, H/2+10);
+    g.strokeStyle='#D9D2C2'; g.lineWidth=2;
+    g.beginPath(); g.moveTo(40,H/2+150); g.lineTo(W-40,H/2+150); g.stroke();
+  }
+  paintGhost();
+  const ink=document.createElement('canvas'); ink.width=W; ink.height=H;
+  const ig=ink.getContext('2d');
+  ig.strokeStyle='#14201C'; ig.lineWidth=16; ig.lineCap='round'; ig.lineJoin='round';
+  let drawing=false, last=null, strokes=0;
+  function pos(e){
+    const r=cv.getBoundingClientRect();
+    return [ (e.clientX-r.left)*(W/r.width), (e.clientY-r.top)*(H/r.height) ];
+  }
+  cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); drawing=true; strokes++; last=pos(e);
+    ig.beginPath(); ig.arc(last[0],last[1],8,0,7); ig.fillStyle='#14201C'; ig.fill(); });
+  cv.addEventListener('pointermove',e=>{ if(!drawing) return; const p=pos(e);
+    ig.beginPath(); ig.moveTo(last[0],last[1]); ig.lineTo(p[0],p[1]); ig.stroke(); last=p; paint(); });
+  cv.addEventListener('pointerup',()=>{ drawing=false; });
+  cv.addEventListener('pointercancel',()=>{ drawing=false; });
+  function paint(){ g.clearRect(0,0,W,H); paintGhost(); g.drawImage(ink,0,0); }
+  function score(){
+    const d=ig.getImageData(0,0,W,H).data;
+    const inked=[];
+    for(let y=0;y<H;y+=3) for(let x=0;x<W;x+=3){ if(d[(y*W+x)*4+3]>60) inked.push([x,y]); }
+    if(!inked.length) return {cov:0,out:1,strokes:0};
+    let covered=0;
+    ghost.forEach(function(pt){
+      const x=pt[0], y=pt[1]; let hit=false;
+      for(let dy=-10;dy<=10&&!hit;dy+=5) for(let dx=-10;dx<=10&&!hit;dx+=5){
+        const xx=x+dx, yy=y+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue;
+        if(d[(yy*W+xx)*4+3]>60) hit=true;
+      }
+      if(hit) covered++;
+    });
+    let outside=0;
+    inked.forEach(function(pt){
+      const x=pt[0], y=pt[1]; let near=false;
+      for(let dy=-14;dy<=14&&!near;dy+=7) for(let dx=-14;dx<=14&&!near;dx+=7){
+        const xx=x+dx, yy=y+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue;
+        if(mdata[(yy*W+xx)*4+3]>128) near=true;
+      }
+      if(!near) outside++;
+    });
+    return {cov:covered/ghost.length, out:outside/inked.length, strokes:strokes};
+  }
+  function showMissing(){
+    const d=ig.getImageData(0,0,W,H).data;
+    g.fillStyle='#E9A200';
+    ghost.forEach(function(pt){
+      const x=pt[0], y=pt[1]; let hit=false;
+      for(let dy=-10;dy<=10&&!hit;dy+=5) for(let dx=-10;dx<=10&&!hit;dx+=5){
+        const xx=x+dx, yy=y+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue;
+        if(d[(yy*W+xx)*4+3]>60) hit=true;
+      }
+      if(!hit) g.fillRect(x-2,y-2,5,5);
+    });
+  }
+  wrap.querySelector('#bClear').addEventListener('click',()=>{ ig.clearRect(0,0,W,H); strokes=0; paint(); wrap.querySelector('#sb').style.width='0%'; wrap.querySelector('#after').innerHTML=''; });
+  wrap.querySelector('#bCheck').addEventListener('click',()=>{
+    const s=score();
+    const ok = s.cov>=0.5 && s.out<=0.35;
+    wrap.querySelector('#sb').style.width=Math.round(s.cov*100)+'%';
+    const after=wrap.querySelector('#after'); after.innerHTML='';
+    if(ok){
+      chime('ok'); celebrate(UI.praise);
+      const key=L.id; P.board[key]=(P.board[key]||0)+1; save();
+      after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ تمام!</h3><p>تغطية '+Math.round(s.cov*100)+'%</p></div>'));
+      if(mode==='hw' && P.board[key]>=3){ after.appendChild(el('<div class="card" style="text-align:center"><h3>الواجب خلص 🎉</h3></div>')); }
+    } else {
+      chime('bad'); say(UI.wrong); showMissing();
+      after.appendChild(el('<div class="card" style="text-align:center"><h3>قرّب أكتر من الشبح</h3><p>تغطية '+Math.round(s.cov*100)+'% — جرّب تاني</p></div>'));
+    }
+  });
+  wrap.querySelector('#bShow').addEventListener('click',()=>{
+    say(L.name);
+    const cols=[];
+    for(let x=0;x<W;x+=4){
+      const ys=[]; for(let y=0;y<H;y+=4) if(mdata[(y*W+x)*4+3]>128) ys.push(y);
+      if(ys.length) cols.push([x, ys.reduce((a,b)=>a+b,0)/ys.length]);
+    }
+    if(!cols.length) return;
+    let k=0;
+    ig.clearRect(0,0,W,H);
+    function frame(){
+      if(k>=cols.length) return;
+      const x=cols[k][0], y=cols[k][1];
+      ig.strokeStyle='#B36A00'; ig.lineWidth=10; ig.lineCap='round';
+      if(k>0){ ig.beginPath(); ig.moveTo(cols[k-1][0],cols[k-1][1]); ig.lineTo(x,y); ig.stroke(); }
+      paint();
+      k+=2; requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    setTimeout(()=>{ ig.clearRect(0,0,W,H); paint(); }, 2600);
+  });
+  setTimeout(()=>say('اكتب الحرف بإيدك فوق الشبح'),300);
+};
+routes.exam=function(){
+  setIns(UI.ins_exam);
+  let h='<h2 class="title">'+icon('ico-exam.svg','t-ico')+' '+UI.exam+'</h2>';
+  h+='<div class="list">';
+  D.steps.forEach((s,i)=>{ h+='<div class="card step" data-say="'+s+'"><span class="n">'+(i+1)+'</span><div>'+s+'</div></div>'; });
+  h+='</div>';
+  h+='<div class="card" style="margin-top:12px"><h3>شكل الامتحان</h3><table class="tb">'+
+     '<tr><td>المادة</td><td>لغة عربية — ١٠٠ درجة، ٦٠ دقيقة</td></tr>'+
+     '<tr><td>س١</td><td>كوّن أربع كلمات من الحروف الآتية</td></tr>'+
+     '<tr><td>س٢</td><td>رتّب الكلمات لتكون جملة مفيدة</td></tr>'+
+     '<tr><td>س٣</td><td>اكتب ثلاثة أسطر عن موضوع</td></tr>'+
+     '<tr><td>س٤</td><td>اكتب ما يملى عليك</td></tr>'+
+     '<tr><td>+</td><td>مادة حساب — ١٠٠ درجة</td></tr></table>'+
+     '<p class="muted">الشكل مأخوذ من النماذج الاسترشادية الرسمية للهيئة.</p></div>';
+  h+='<div class="card" style="margin-top:12px"><h3>المصادر الرسمية</h3>'+
+     '<p><a href="https://eaea.gov.eg/n/" target="_blank" rel="noopener">الموقع الرسمي للهيئة العامة لتعليم الكبار</a></p>'+
+     '<p><a href="https://eaea.gov.eg/n/?p=173" target="_blank" rel="noopener">استعلام عن شهادة محو الأمية</a></p>'+
+     '<p><a href="https://eaea.gov.eg/n/?p=7689" target="_blank" rel="noopener">المناهج التعليمية</a></p>'+
+     '<p class="muted">الدورات الامتحانية الأربع (يناير، أبريل، يوليو، أكتوبر)، وأصل بطاقة الرقم القومي السارية، ونظام الامتحان الفوري، ومدة إعلان النتيجة: من الدليل الاسترشادي الصادر عن الهيئة العامة لتعليم الكبار (مايو ٢٠٢٢). الرسوم والمستندات الإضافية مش معلنة على موقع الهيئة — اسأل الفرع.</p></div>';
+  h+='<div class="row"><a class="btn amber" href="#/practice">'+UI.practice+'</a></div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  bindSay(); say(UI.ins_exam);
+};
+routes.practice=function(){
+  setIns(UI.ins_practice);
+  let h='<h2 class="title">'+icon('ico-practice.svg','t-ico')+' '+UI.practice+'</h2><div class="list">';
+  D.papers.forEach(p=>{
+    h+='<a class="card" href="#/paper/'+p.id+'" style="text-decoration:none;display:block" data-say="'+p.title+'">'+
+       '<h3>'+p.title+'</h3><p>٤ أسئلة زي ورقة الهيئة: كوّن كلمة، رتّب جملة، اكتب اللي بتسمعه، موضوع تعبير.</p></a>';
+  });
+  h+='</div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  bindSay(); say(UI.ins_practice);
+};
+routes.paper=function(p){
+  const paper=D.papers.find(x=>x.id===p[0])||D.papers[0];
+  let qi=0;
+  const steps=[];
+  paper.build.forEach(b=>steps.push({kind:'build',word:b[0],icon:b[1]}));
+  paper.order.forEach(arr=>steps.push({kind:'order',tokens:arr}));
+  paper.dictation.forEach(w=>steps.push({kind:'dictation',word:w}));
+  steps.push({kind:'topic',topic:paper.topic,model:paper.model});
+  function step(){
+    if(qi>=steps.length){ view.innerHTML=''; view.appendChild(el('<div><h2 class="title">'+paper.title+'</h2><div class="card" style="text-align:center"><h3>خلصت النموذج 🎉</h3></div><div class="row"><a class="btn primary" href="#/practice">نماذج تانية</a></div></div>')); chime('clap'); return; }
+    const st=steps[qi];
+    view.innerHTML='';
+    if(st.kind==='build'||st.kind==='dictation'){
+      const word=st.word, letters=word.split('');
+      let built='';
+      const blanks = letters.map(function(){return '<span class="blk"></span>';}).join('');
+      const head = st.kind==='build'
+        ? '<div class="word-card"><span class="w-ico">'+twemoji(st.icon)+'</span><span class="w-txt">'+blanks+'</span></div>'
+        : '<div class="card" style="text-align:center"><h3>اكتب اللي بتسمعه</h3><div class="blanks">'+blanks+'</div></div>';
+      const pool=shuffle(letters.concat(distractors(word)));
+      view.appendChild(el('<div><h2 class="title">'+(st.kind==='build'?'كوّن الكلمة':'إملاء')+'</h2>'+head+
+        '<div id="built" style="font-size:46px;font-weight:800;text-align:center;min-height:64px;color:#1E4D3D"></div>'+
+        '<div class="row" id="pool"></div><div class="row" id="after"></div></div>'));
+      const poolEl=view.querySelector('#pool'), builtEl=view.querySelector('#built');
+      pool.forEach(ch=>{
+        const b=el('<button class="btn">'+ch+'</button>');
+        b.addEventListener('click',()=>{
+          say(ch); built+=ch; builtEl.textContent=built;
+          if(built===word){ chime('ok'); celebrate(UI.praise); qi++; setTimeout(step,900); }
+          else if(built.length>=word.length){ chime('bad'); say(UI.wrong); setTimeout(()=>{built='';builtEl.textContent='';},700); }
+        });
+        poolEl.appendChild(b);
+      });
+      setTimeout(()=>say(st.kind==='dictation'?word:'كوّن كلمة'),200);
+    } else if(st.kind==='order'){
+      const answer=st.tokens.join(' ');
+      let built=[];
+      view.appendChild(el('<div><h2 class="title">رتّب الكلمات</h2><div id="line" style="font-size:30px;font-weight:800;min-height:80px;text-align:center;color:#1E4D3D"></div>'+
+        '<div class="row" id="pool"></div><div class="row" id="after"></div></div>'));
+      const poolEl=view.querySelector('#pool'), lineEl=view.querySelector('#line');
+      shuffle(st.tokens).forEach(t=>{
+        const b=el('<button class="btn">'+t+'</button>');
+        b.addEventListener('click',()=>{ say(t); built.push(t); lineEl.textContent=built.join(' '); b.disabled=true; b.style.opacity='.45';
+          if(built.length===st.tokens.length){
+            if(built.join(' ')===answer){ chime('ok'); celebrate(UI.praise); say(answer); qi++; setTimeout(step,1400); }
+            else { chime('bad'); say(UI.wrong); setTimeout(()=>{built=[];lineEl.textContent='';poolEl.querySelectorAll('button').forEach(x=>{x.disabled=false;x.style.opacity='1';});},900); }
+          }
+        });
+        poolEl.appendChild(b);
+      });
+      setTimeout(()=>say('رتّب الكلمات'),200);
+    } else {
+      view.appendChild(el('<div><h2 class="title">موضوع التعبير</h2>'+
+        '<div class="card"><h3>'+st.topic+'</h3><p>دي حاجة بتتكتب بالقلم على الورقة في الامتحان. اسمع النموذج:</p>'+
+        '<div class="row"><button class="btn primary" id="bM">🔊 اسمع النموذج</button></div>'+
+        '<p class="muted">'+st.model+'</p></div><div class="row"><button class="btn amber" id="bNext">'+UI.next+' ➜</button></div></div>'));
+      view.querySelector('#bM').addEventListener('click',()=>say(st.model));
+      view.querySelector('#bNext').addEventListener('click',()=>{ qi++; step(); });
+      setTimeout(()=>say(st.topic),200);
+    }
+  }
+  step();
+};
+routes.finaltest=function(){
+  setIns(UI.ins_finaltest);
+  const items=[];
+  shuffle(D.letters).slice(0,3).forEach(l=>{
+    const opts=[l.g]; while(opts.length<4){ const c=D.letters[Math.floor(Math.random()*D.letters.length)].g; if(!opts.includes(c)) opts.push(c); }
+    items.push({say:l.name, opts:shuffle(opts), ans:l.g, kind:'text'});
+  });
+  shuffle(D.harakat).slice(0,2).forEach(h=>items.push({say:h.q,opts:shuffle(h.opts),ans:h.opts[h.a],kind:'text'}));
+  shuffle(D.words).slice(0,2).forEach(w=>{
+    const others=shuffle(D.words.filter(x=>x.w!==w.w)).slice(0,2).map(x=>x.w);
+    items.push({say:w.w,opts:shuffle([w.w].concat(others)),ans:w.w,kind:'text'});
+  });
+  const s=shuffle(D.sentences)[0];
+  items.push({say:s.s,opts:shuffle([s.icon].concat(shuffle(D.sentences.filter(x=>x.s!==s.s)).slice(0,2).map(x=>x.icon))),ans:s.icon,kind:'pic'});
+  let i=0, scoreN=0;
+  function step(){
+    if(i>=items.length){
+      const pass = scoreN>=8;
+      P.testPassed = pass || P.testPassed; save();
+      if(pass){ P.badges.literacy=true; save(); }
+      view.innerHTML='';
+      view.appendChild(el('<div><h2 class="title">'+UI.score+'</h2><div class="card" style="text-align:center">'+
+        '<div style="font-size:64px;font-weight:800">'+scoreN+' / '+items.length+'</div>'+
+        '<h3>'+(pass?'🎉 '+UI.test_pass:UI.test_fail)+'</h3>'+
+        '<div class="row">'+(pass?'<a class="btn amber" href="#/cert">🏅 '+UI.cert+'</a>':'<button class="btn primary" id="again">'+UI.retry+'</button>')+
+        '<a class="btn" href="#/exam">'+UI.exam+'</a></div></div></div>'));
+      if(pass){ celebrate(UI.test_pass); }
+      else { chime('bad'); say(UI.test_fail); const a=view.querySelector('#again'); if(a) a.addEventListener('click',()=>{i=0;scoreN=0;step();}); }
+      return;
+    }
+    const it=items[i];
+    renderQuiz({sayText:it.say, options:it.opts, answer:it.ans, type:it.kind,
+      onPass:()=>{ scoreN++; }, next:()=>{ i++; step(); }});
+  }
+  step();
+};
+routes.cert=function(){
+  setIns(UI.ins_cert);
+  view.innerHTML='';
+  if(!P.testPassed){
+    view.appendChild(el('<div><h2 class="title">🏅 '+UI.cert+'</h2><div class="card" style="text-align:center"><h3>🔒 '+UI.cert_need+'</h3>'+
+      '<div class="row"><a class="btn primary" href="#/finaltest">'+UI.finaltest+'</a></div></div></div>'));
+    say(UI.cert_need); return;
+  }
+  view.appendChild(el('<div><h2 class="title">🏅 '+UI.cert+'</h2>'+
+    '<div class="card"><label for="nm" style="font-weight:800">اسم الدارس</label>'+
+    '<input id="nm" class="btn" style="width:100%;margin-top:8px;font-size:24px;text-align:center" value="'+(P.name||'')+'" placeholder="'+UI.name_ph+'">'+
+    '<div class="row"><button class="btn primary" id="bMake">'+UI.make_cert+'</button>'+
+    '<button class="btn" id="bVoice">🎤 بالصوت</button></div></div>'+
+    '<div id="certOut"></div></div>'));
+  view.querySelector('#bMake').addEventListener('click',()=>{
+    const nm=(view.querySelector('#nm').value||'').trim();
+    if(!nm){ toast('اكتب الاسم الأول'); say('اكتب الاسم'); return; }
+    P.name=nm; save(); makeCert(nm);
+  });
+  view.querySelector('#bVoice').addEventListener('click',()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){ toast('الصوت مش متاح — اكتب الاسم'); return; }
+    const r=new SR(); r.lang='ar-EG'; r.onresult=e=>{ view.querySelector('#nm').value=e.results[0][0].transcript; };
+    r.start(); say('قول اسمك');
+  });
+  say(UI.ins_cert);
+};
+function makeCert(name){
+  const c=document.createElement('canvas'); c.width=1080; c.height=1350;
+  const g=c.getContext('2d');
+  g.fillStyle='#FBF6EC'; g.fillRect(0,0,1080,1350);
+  g.strokeStyle='#1E4D3D'; g.lineWidth=18; g.strokeRect(40,40,1000,1270);
+  g.strokeStyle='#E9A200'; g.lineWidth=6; g.strokeRect(70,70,940,1210);
+  g.fillStyle='#1E4D3D'; g.textAlign='center';
+  g.font='700 54px "Cairo",Tahoma,sans-serif'; g.fillText('منصة اقرأ', 540, 200);
+  g.fillStyle='#B36A00'; g.font='700 72px "Cairo",Tahoma,sans-serif'; g.fillText('وسام محو الأمية', 540, 330);
+  g.fillStyle='#14201C'; g.font='700 46px "Cairo",Tahoma,sans-serif'; g.fillText('تُمنح هذه الشهادة إلى', 540, 470);
+  g.fillStyle='#1E4D3D'; g.font='700 86px "Cairo",Tahoma,sans-serif'; g.fillText(name, 540, 610);
+  g.fillStyle='#14201C'; g.font='400 38px "Cairo",Tahoma,sans-serif';
+  g.fillText('لإتمام مسار تعلم القراءة والكتابة', 540, 710);
+  g.fillText('الحروف والحركات والمدود والسكون والتنوين والشدة', 540, 770);
+  g.fillText('والنجاح في الاختبار الشامل', 540, 830);
+  const d=new Date();
+  const dateStr = d.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
+  g.fillStyle='#3B4A44'; g.font='400 34px "Cairo",Tahoma,sans-serif';
+  g.fillText(dateStr, 540, 1000);
+  g.font='700 34px "Cairo",Tahoma,sans-serif'; g.fillStyle='#B36A00';
+  g.fillText('جاهز للتقدم لامتحان الهيئة العامة لتعليم الكبار', 540, 1080);
+  g.fillStyle='#14201C'; g.font='400 28px "Cairo",Tahoma,sans-serif';
+  g.fillText('شهادة تدريبية من منصة اقرأ — مش بديل عن شهادة الهيئة', 540, 1170);
+  const out=view.querySelector('#certOut');
+  out.innerHTML='';
+  const img=new Image(); img.src=c.toDataURL('image/png'); img.style.width='100%'; img.style.border='4px solid #14201C'; img.style.borderRadius='16px';
+  out.appendChild(img);
+  const a=el('<a class="btn amber" style="margin-top:12px" download="shahada-iqra.png">⬇️ '+UI.save_cert+'</a>');
+  a.href=c.toDataURL('image/png');
+  const row=el('<div class="row"></div>'); row.appendChild(a); out.appendChild(row);
+  say(UI.cert_ready);
+}
+const VIDEOS=[
+ ['Wxjx74BJXOg','تعليم حرفي: ت - م'],['m-UhTzTacLA','تعليم حروف: ت - خ - ر - ص'],
+ ['f8t17-ewaHs','تعليم حروف: ع - ل - هـ'],['zwUYdUHLDko','تعليم حروف: أ - ج - د - ي'],
+ ['tZ5clBWeVFM','تعليم حروف: س - ح - ر - ب'],['Tu2BCC8JtXY','تعليم حروف: خ - ط - ك'],
+ ['N0U-2V7S44g','ال الشمسية و ال القمرية'],['_4rE3NSOrv8','درس شهادة الميلاد'],
+ ['Ec-TaUlqsXw','درس أسرة كامل'],['Y-CwuPEcdT0','درس حق العلاج'],
+ ['tjiI6wFbMYk','درس عقد الزواج'],['TbWbwxVaxwU','درس نهر النيل'],['VvZFrsWI32Q','درس تعالوا ننتخب']
+];
+routes.videos=function(){
+  setIns(UI.ins_videos);
+  let h='<h2 class="title">'+icon('ico-videos.svg','t-ico')+' '+UI.videos+'</h2>'+
+    '<p class="sub">قناة وحدة التطوير التكنولوجي بهيئة تعليم الكبار — دروس رسمية لدارسي محو الأمية.</p>'+
+    '<div id="player" style="display:none;margin-bottom:12px"><div style="position:relative;padding-top:56.25%;border:4px solid #14201C;border-radius:16px;overflow:hidden;background:#000">'+
+    '<iframe id="frame" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>'+
+    '<div class="list">';
+  VIDEOS.forEach(function(v,i){
+    h+='<button class="card vid" data-i="'+i+'" style="width:100%;text-align:right;background:#fff">'+
+      '<img src="https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg" alt="" loading="lazy">'+
+      '<div><div class="vt">'+v[1]+'</div><div class="vc">قناة الهيئة الرسمية</div></div></button>';
+  });
+  h+='</div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  view.querySelectorAll('.vid').forEach(function(b){
+    b.addEventListener('click',function(){
+      const v=VIDEOS[+b.dataset.i];
+      say(v[1]);
+      const pl=view.querySelector('#player');
+      pl.style.display='block';
+      view.querySelector('#frame').src='https://www.youtube.com/embed/'+v[0]+'?rel=0&playsinline=1';
+      pl.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+  say(UI.ins_videos);
+};
+const BOOKS=[
+ {t:'نور البيان في تعليم القراءة وترتيل القرآن', a:'نور محمد حقاني', cov:'book-nb.svg',
+  open:'https://islamicbulletin.org/en/ebooks/Nour-Albayan/toc/', note:'الكتاب محفوظ الحقوق — بنفتحه من موقعه مش من عندنا'},
+ {t:'أتعلم أتنور — لغة عربية', a:'الهيئة العامة لتعليم الكبار (٢٠٢١)', cov:'cover-atanawar.png',
+  open:'https://drive.google.com/file/d/11e3Bck3lxZu-HoaHm7TFvlMlaoZGmHV1/preview',
+  dl:'https://drive.google.com/uc?export=download&id=11e3Bck3lxZu-HoaHm7TFvlMlaoZGmHV1', note:'منشور رسميًا من الهيئة'},
+ {t:'حساب — أتعلم أتنور', a:'الهيئة العامة لتعليم الكبار (٢٠٢١)', cov:'cover-hessab.png',
+  open:'https://drive.google.com/file/d/1qoG0xBlnU5oCWVMar0tms-uUGLs9spVl/preview',
+  dl:'https://drive.google.com/uc?export=download&id=1qoG0xBlnU5oCWVMar0tms-uUGLs9spVl', note:'منشور رسميًا من الهيئة'},
+ {t:'نماذج امتحانات استرشادية', a:'الهيئة العامة لتعليم الكبار', cov:'book-exams.svg',
+  open:'https://drive.google.com/drive/folders/1WYAlOtw4vK0TWbecIChzcc_PEizM7-ZD', note:'٤ نماذج رسمية بشكل ورقة الامتحان'}
+];
+routes.books=function(){
+  setIns(UI.ins_books);
+  let h='<h2 class="title">'+icon('ico-books.svg','t-ico')+' '+UI.books+'</h2><div class="list">';
+  BOOKS.forEach(b=>{
+    h+='<div class="card"><div class="book"><img class="cover" src="covers/'+b.cov+'" alt="">'+
+      '<div style="flex:1"><h3>'+b.t+'</h3><p>'+b.a+'</p><p class="muted">'+b.note+'</p>'+
+      '<div class="row" style="justify-content:flex-start">'+
+      '<a class="btn primary" href="'+b.open+'" target="_blank" rel="noopener">'+UI.open_book+'</a>'+
+      (b.dl?'<a class="btn" href="'+b.dl+'" target="_blank" rel="noopener">'+UI.download+'</a>':'')+
+      '</div></div></div></div>';
+  });
+  h+='</div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  say(UI.ins_books);
+};
+routes.about=function(){
+  setIns(UI.ins_about);
+  view.appendChild(el('<div><h2 class="title">'+icon('ico-about.svg','t-ico')+' '+UI.about+'</h2>'+
+   '<div class="card"><h3>المنهج</h3>'+
+   '<p>المسار مبني على ترتيب منهج «نور البيان في تعليم القراءة وترتيل القرآن» (نور محمد حقاني): الحروف بأصواتها، ثم الحركات، ثم المدود، ثم السكون، ثم التنوين، ثم الشدة، ثم القراءة المتصلة.</p>'+
+   '<p>الأمثلة والتدريبات من إعداد المنصة على نفس ترتيب المنهج وبمفردات من الحياة اليومية.</p></div>'+
+   '<div class="card" style="margin-top:12px"><h3>لمين المنصة</h3>'+
+   '<p>لكل واحد ما يعرفش يقرأ ولا يكتب، وخصوصًا اللي مش عنده وقت يروح فصل محو أمية. كل حاجة بالصوت والصورة، ومفيش تعليمات مكتوبة لازم تقراها.</p></div>'+
+   '<div class="card" style="margin-top:12px"><h3>الصوت</h3>'+
+   '<p>كل الأصوات مسجّلة بصوت مصري. لو الصوت مش شغال، المنصة بتحاول تقرا بالصوت الموجود على الجهاز.</p></div>'+
+   '<div class="card" style="margin-top:12px"><h3>صور الكلمات</h3>'+
+   '<p>رسومات Twemoji (CC-BY 4.0).</p></div>'+
+   '<div class="card" style="margin-top:12px"><h3>مهم</h3>'+
+   '<p>المنصة للتدريب. شهادة محو الأمية الرسمية بتتطلع من الهيئة العامة لتعليم الكبار.</p></div></div>'));
+  say(UI.ins_about);
+};
+$('#splashBtn').addEventListener('click',()=>{
+  $('#splash').classList.add('hide');
+  actx(); chime('ok'); say(UI.ins_home);
+  render();
+});
+if(location.hash) { $('#splash').classList.add('hide'); }
+render();
+setTimeout(function(){ try{ grantBadges(); }catch(e){} }, 400);
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+})();
