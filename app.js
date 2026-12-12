@@ -1562,7 +1562,7 @@ function startMic(){
   MIC=r; mic.classList.add('on');
   r.onresult=function(ev){
     var t=(ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript)||'';
-    if(t){ $('#sInput').value=t; runSearch(t); }
+    if(t){ $('#sInput').value=t; runSearch(t); var c=$('#sClear'); if(c) c.hidden=false; }
   };
   r.onerror=function(){ toast('مسعتش — جرّب تاني أو اكتب'); };
   r.onend=function(){ mic.classList.remove('on'); MIC=null; };
@@ -1574,6 +1574,7 @@ function openSearch(){
   var inp=$('#sInput');
   setTimeout(function(){ try{ inp.focus(); }catch(e){} },60);
   runSearch(inp.value||'');
+  var c=$('#sClear'); if(c) c.hidden=!inp.value;
 }
 function closeSearch(){
   var ov=$('#search'); if(!ov) return;
@@ -1584,7 +1585,13 @@ function closeSearch(){
 $('#bSearch').addEventListener('click',openSearch);
 $('#sClose').addEventListener('click',closeSearch);
 $('#sMic').addEventListener('click',startMic);
-$('#sInput').addEventListener('input',function(){ runSearch(this.value); });
+$('#sClear').addEventListener('click',function(){
+  var i=$('#sInput'); i.value=''; i.focus(); runSearch(''); $('#sClear').hidden=true;
+});
+$('#sInput').addEventListener('input',function(){
+  runSearch(this.value);
+  $('#sClear').hidden = !this.value;
+});
 $('#sInput').addEventListener('keydown',function(e){
   if(e.key==='Enter'){ e.preventDefault(); if(SEARCH_HITS[0]) openHit(SEARCH_HITS[0]); }
   if(e.key==='Escape'){ closeSearch(); }
