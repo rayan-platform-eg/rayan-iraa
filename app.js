@@ -172,6 +172,28 @@ function render(){
 
 /* ================= المسار اليومي ================= */
 function num(n){ return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+// صياغة الأعداد بالعربي: ١ يوم، يومين، ٣ أيام، ١١ يوم
+function arNoun(n, one, two, few, many){
+  if(n===1) return one;
+  if(n===2) return two;
+  return (n<=10? few : many);
+}
+function daysCap(n){
+  if(n===1) return 'يوم خلصته';
+  if(n===2) return 'يومين خلصتهم';
+  return arNoun(n,'','','أيام','يوم')+' خلصتهم';
+}
+function lettersCap(n){
+  if(n===1) return 'حرف اتعلمته';
+  if(n===2) return 'حرفين اتعلمتهم';
+  return n<=10 ? 'حروف اتعلمتها' : 'حرف اتعلمته';
+}
+function testsCap(n){
+  if(n===1) return 'اختبار نجحت فيه';
+  if(n===2) return 'اختبارين نجحت فيهم';
+  return n<=10 ? 'اختبارات نجحت فيها' : 'اختبار نجحت فيه';
+}
+
 const STAGE_ORDER = ['letters','shapes','harakat','madd','sukun','tanween','shadda','link',
                      'sunmoon','hamza','tamarbuta','reading','dictation','fluency'];
 const STAGE_LABEL = {};
@@ -466,16 +488,16 @@ function finishToday(){
   P.day = Math.min((P.day||1)+1, TOTAL_DAYS);
   save(); grantBadges();
   view.innerHTML='';
-  var acc = P.stats.total? Math.round(P.stats.correct/P.stats.total*100) : 0;
+  var todayAcc = TODAY.total? Math.round(TODAY.correct/TODAY.total*100) : 0;
   var lastDay = d.n>=TOTAL_DAYS;
   view.appendChild(el('<div class="card done-card">'+
     '<div class="done-emoji">'+(lastDay?'🏆':'🎉')+'</div>'+
     '<h2 class="title" style="justify-content:center">'+(lastDay?'خلصت الـ'+num(TOTAL_DAYS)+' يوم!':'خلصت يوم '+num(d.n))+'</h2>'+
     (lastDay?'<p class="lc-say" style="text-align:center">بقيت تعرف تقرا وتكتب، وفاضل الاختبار الشامل بس</p>':'')+
     '<div class="numrow">'+
-      '<div class="numbox"><b>'+num(TODAY.correct)+'</b><span>إجابة صح</span></div>'+
-      '<div class="numbox"><b>'+num(acc)+'٪</b><span>نسبة الدقة</span></div>'+
-      '<div class="numbox"><b>'+num(P.days.length)+'</b><span>أيام خلصتها</span></div>'+
+      '<div class="numbox"><b>'+num(TODAY.correct)+'</b><span>إجابة صح النهاردة</span></div>'+
+      '<div class="numbox"><b>'+num(todayAcc)+'٪</b><span>دقة النهاردة</span></div>'+
+      '<div class="numbox"><b>'+num(P.days.length)+'</b><span>'+daysCap(P.days.length)+'</span></div>'+
     '</div>'+
     '<div class="row">'+(d.tests||[]).map(function(st){
         return '<a class="btn primary" href="#/test/'+st+'">🎯 اختبار '+STAGE_LABEL[st]+'</a>';
@@ -549,11 +571,11 @@ routes.progress=function(){
   STAGE_ORDER.forEach(function(s){ if(P.stageTests && P.stageTests[s]) stagesDone++; });
   D.math.forEach(function(s){ if(P.stageTests && P.stageTests[s.id]) stagesDone++; });
   var rows=[
-    [num(days), 'يوم خلصته من '+num(TOTAL_DAYS)],
+    [num(days), daysCap(days)+' من '+num(TOTAL_DAYS)],
     [num(correct), 'إجابة صح من '+num(total)],
     [num(acc)+'٪', 'نسبة الدقة'],
-    [num(lettersDone)+' من ٢٨', 'حروف اتعلمتها'],
-    [num(stagesDone)+' من '+num(stagesTotal), 'اختبارات مراحل نجحت فيها']
+    [num(lettersDone)+' من ٢٨', lettersCap(lettersDone)],
+    [num(stagesDone)+' من '+num(stagesTotal), testsCap(stagesDone)]
   ];
   var h='<h2 class="title">'+icon('ico-progress.svg','t-ico')+' '+UI.progress+'</h2><div class="nums">';
   rows.forEach(function(r){ h+='<div class="numline"><b>'+r[0]+'</b><span>'+r[1]+'</span></div>'; });
@@ -614,7 +636,7 @@ routes.home = function(){
         '<span class="tc-lbl">يلا نعرف مستواك</span>'+
         '<span class="tc-stage">١٢ سؤال سريع بالصوت</span></a>';
   var nums = '<div class="numrow">'+
-      '<div class="numbox"><b>'+num(done)+'</b><span>يوم خلصته</span></div>'+
+      '<div class="numbox"><b>'+num(done)+'</b><span>'+daysCap(done)+'</span></div>'+
       '<div class="numbox"><b>'+num(P.stats.correct||0)+'</b><span>إجابة صح</span></div>'+
       '<div class="numbox"><b>'+num(acc)+'٪</b><span>دقة</span></div></div>';
   var extra = [
