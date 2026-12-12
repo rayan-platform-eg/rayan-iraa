@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v29';
+const CACHE_NAME='iqra-v30';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -1640,6 +1640,25 @@ routes.imla=function(){
       });
       if(tot>4 && cov2/tot>=0.25) bands++;
     }
+    // اتجاه الكتابة: العربي بيتكتب من اليمين للشمال. الشخبطة بتروح وتيجي، فبنقيس
+    // كل خط: قد إيه مشي شمال وقد إيه رجع يمين، وكمان ترتيب الخطوط على حروف الكلمة.
+    var bandsN=Math.max(2, String(session[si]).replace(/\s/g,'').length);
+    var bw=Math.max(6,(x1-x0)/bandsN);
+    function bandOf(x){ var bi=Math.floor((x-x0)/bw); return Math.max(0,Math.min(bandsN-1,bi)); }
+    var leftDist=0, rightDist=0, seq=[];
+    strokes.forEach(function(st){
+      if(!st.p.length) return;
+      seq.push(bandOf(st.p[0][0]));
+      var run=0;
+      for(var k=1;k<st.p.length;k++){
+        var dx=st.p[k][0]-st.p[k-1][0];
+        if(dx<0) leftDist+=-dx; else rightDist+=dx;
+      }
+    });
+    var jumps=0;
+    for(var q=1;q<seq.length;q++){ if(seq[q] > seq[q-1]+1) jumps++; }
+    var dirOk=(leftDist>60) && (rightDist <= leftDist*0.55);
+    var orderOk=(jumps <= Math.max(1, Math.floor(seq.length*0.34)));
     var inked=[];
     for(var y=0;y<H;y+=6) for(var x=0;x<W;x+=6) if(d[(y*W+x)*4+3]>60) inked.push([x,y]);
     var outside=0;
@@ -1651,7 +1670,8 @@ routes.imla=function(){
         if(maskAlpha[(yy*W+xx)*4+3]>128) near=true; }
       if(!near) outside++;
     });
-    return {cov:covered/m.pts.length, out: inked.length? outside/inked.length : 1, bands:bands};
+    return {cov:covered/m.pts.length, out: inked.length? outside/inked.length : 1, bands:bands,
+            dir:dirOk, order:orderOk, jumps:jumps, strokes:strokes.length};
   }
   var maskAlpha=null;
   function buildMaskAlpha(word){
@@ -1689,7 +1709,7 @@ routes.imla=function(){
     evaluated=true;
     clearTimeout(autoT);
     var sc=score();
-    var ok=sc.cov>=0.45 && sc.out<=0.60 && sc.bands>=3;
+    var ok=sc.cov>=0.45 && sc.out<=0.60 && sc.bands>=3 && sc.dir && sc.order;
     var after=wrap.querySelector('#imlaAfter'); after.innerHTML='';
     if(ok){
       stars++; tries=0;
