@@ -68,9 +68,10 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-let curAudio=null;
+let curAudio=null, sayT=0;
 function say(text, opts){
   opts=opts||{};
+  sayT=Date.now();
   if(MUTED){ mutedNotice(); return; }
   const file = AUDIO[text];
   if(file){
@@ -125,6 +126,17 @@ function stars(n,total){
 let lastIns='';
 function setIns(t){ lastIns=t; }
 $('#btnSay').addEventListener('click',()=>{ say(lastIns||UI.ins_home); });
+// شبكة أمان: أي زر/لينك بيتداس بيقول اسمه لو معندهوش صوت خاص بيه
+document.addEventListener('click',function(e){
+  const t=e.target && e.target.closest ? e.target.closest('button,a,.lcard,.tile,[role=button]') : null;
+  if(!t || t.closest('[data-nosay]')) return;
+  setTimeout(function(){
+    if(Date.now()-sayT<450) return;
+    const txt=(t.getAttribute('aria-label')||t.textContent||'').replace(/\s+/g,' ').trim();
+    if(!txt||txt.length>80||!/[\u0600-\u06FF]/.test(txt)) return;
+    say(txt);
+  },90);
+},false);
 
 
 function usedLetters(){
