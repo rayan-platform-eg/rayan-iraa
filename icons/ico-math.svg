@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <g font-family="'Noto Naskh Arabic','Amiri','Cairo',serif" font-weight="700" text-anchor="middle">
+    <text x="13" y="46" font-size="44" fill="#0F6E6E">١</text>
+    <text x="32" y="46" font-size="44" fill="#B36A00">٢</text>
+    <text x="51" y="46" font-size="44" fill="#A33A2A">٣</text>
+  </g>
+  <g text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700">
+    <circle cx="13" cy="56" r="7.5" fill="#FDF3E0" stroke="#0F6E6E" stroke-width="2.5"/>
+    <text x="13" y="60.5" font-size="12" fill="#0F6E6E">+</text>
+    <circle cx="32" cy="56" r="7.5" fill="#FDF3E0" stroke="#B36A00" stroke-width="2.5"/>
+    <text x="32" y="60" font-size="13" fill="#B36A00">−</text>
+    <circle cx="51" cy="56" r="7.5" fill="#FDF3E0" stroke="#A33A2A" stroke-width="2.5"/>
+    <text x="51" y="60" font-size="11" fill="#A33A2A">×</text>
+    <text x="32" y="14" font-size="14" fill="#6B2E5A">÷</text>
+  </g>
+</svg>

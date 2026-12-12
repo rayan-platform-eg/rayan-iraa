@@ -6,13 +6,32 @@ const $ = (s,r)=> (r||document).querySelector(s);
 const view = $('#view');
 const STAGES = [
  {id:'letters',  cls:'s-letters',  label:UI.letters,  ico:'ico-letters.svg',  badge:'letters',  ins:UI.ins_letters,  n:()=>D.letters.length},
+ {id:'shapes',   cls:'s-shapes',   label:UI.shapes,   ico:'ico-shapes.svg',   badge:'shapes',   ins:UI.ins_shapes,   n:()=>D.shapes.length},
  {id:'harakat',  cls:'s-harakat',  label:UI.harakat,  ico:'ico-harakat.svg',  badge:'harakat',  ins:UI.ins_drill,    n:()=>D.harakat.length},
  {id:'madd',     cls:'s-madd',     label:UI.madd,     ico:'ico-madd.svg',     badge:'madd',     ins:UI.ins_drill,    n:()=>D.madd.length},
  {id:'sukun',    cls:'s-sukun',    label:UI.sukun,    ico:'ico-sukun.svg',    badge:'sukun',    ins:UI.ins_drill,    n:()=>D.sukun.length},
  {id:'tanween',  cls:'s-tanween',  label:UI.tanween,  ico:'ico-tanween.svg',  badge:'tanween',  ins:UI.ins_drill,    n:()=>D.tanween.length},
  {id:'shadda',   cls:'s-shadda',   label:UI.shadda,   ico:'ico-shadda.svg',   badge:'shadda',   ins:UI.ins_drill,    n:()=>D.shadda.length},
+ {id:'link',     cls:'s-link',     label:UI.link,     ico:'ico-link.svg',     badge:'link',     ins:UI.ins_link,     n:()=>D.link.items.length},
  {id:'reading',  cls:'s-reading',  label:UI.reading,  ico:'ico-reading.svg',  badge:'reading',  ins:UI.ins_reading,  n:()=>D.words.length+D.sentences.length}
 ];
+(function buildShapes(){
+  const bank=D.letters.map(x=>x.word).concat(D.words.map(w=>w.w));
+  const items=[];
+  D.letters.forEach(L=>{
+    const found={first:null,mid:null,last:null};
+    bank.forEach(w=>{
+      const i=w.indexOf(L.g); if(i<0) return;
+      const pos = i===0?'first':(i===w.length-1?'last':'mid');
+      if(!found[pos]) found[pos]=w;
+    });
+    L.ex=found;
+    ['first','mid','last'].forEach((pos,k)=>{
+      if(found[pos]) items.push({q:L.name+' — '+[UI.pos_first,UI.pos_mid,UI.pos_last][k], opts:L.forms.slice(), a:k, word:found[pos], li:D.letters.indexOf(L), pos:k});
+    });
+  });
+  D.shapes=items;
+})();
 const KEY='iqra_progress_v1';
 let P = load();
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||def(); }catch(e){ return def(); } }
@@ -20,10 +39,13 @@ function def(){ return {letters:{},drills:{},board:{},badges:{},testPassed:false
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} }
 function stageDone(id){
   if(id==='letters') return Object.keys(P.letters).length>=D.letters.length;
+  if(id==='link') return (P.drills.link||0)>=D.link.items.length;
   if(id==='reading') return (P.drills.reading_words||0)>=D.words.length && (P.drills.reading_sent||0)>=D.sentences.length;
   return (P.drills[id]||0) >= D[id].length;
 }
+function mathAllDone(){ return D.math.every(function(s){ return (P.drills[s.id]||0)>=s.items.length; }); }
 function grantBadges(){
+  if(mathAllDone() && !P.badges.math){ P.badges.math=true; save(); celebrate(UI.badge_math); }
   STAGES.forEach(s=>{ if(stageDone(s.id) && !P.badges[s.badge]){ P.badges[s.badge]=true; save(); celebrate(UI['badge_'+s.badge]||UI.praise);} });
   if(P.testPassed && !P.badges.literacy){ P.badges.literacy=true; save(); celebrate(UI.badge_literacy); }
 }
@@ -35,9 +57,13 @@ function pickVoice(){
   arVoice = vs.find(v=>/ar[-_]EG/i.test(v.lang)) || vs.find(v=>/^ar/i.test(v.lang)) || null;
 }
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
+let lastMuteNotice=0;
+function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
 let curAudio=null;
 function say(text, opts){
   opts=opts||{};
+  if(MUTED){ mutedNotice(); return; }
   const file = AUDIO[text];
   if(file){
     try{
@@ -64,6 +90,7 @@ function speak(text){
 }
 function flash(){ const f=$('#fx'); f.innerHTML='<div class="pop" style="font-size:64px">🔊</div>'; setTimeout(()=>f.innerHTML='',700); }
 function chime(kind){
+  if(MUTED) return;
   const c=actx(); if(!c) return;
   const now=c.currentTime;
   const mk=(f,t0,dur,type,gain)=>{ const o=c.createOscillator(), g=c.createGain();
@@ -136,13 +163,18 @@ function render(){
 }
 
 routes.home = function(){
-  setIns(UI.ins_home);
-  const tiles = STAGES.map(s=>{
-    const done = stageDone(s.id);
-    return '<a class="tile '+s.cls+'" href="#/stage/'+s.id+'" data-say="'+s.label+'">'+
-      '<span class="t-badge">'+(done?'⭐':'')+'</span>'+
-      icon(s.ico,'t-ico')+'<span class="t-lbl">'+s.label+'</span></a>';
-  }).join('');
+  setIns(UI.ins_sections);
+  function dots(done,total){
+    let h='<span class="sect-prog">';
+    for(let i=0;i<total;i++) h+='<i class="'+(i<done?'on':'')+'"></i>';
+    return h+'</span>';
+  }
+  const arDone = STAGES.filter(s=>stageDone(s.id)).length;
+  const mDone = D.math.filter(s=>(P.drills[s.id]||0)>=s.items.length).length;
+  const sec = '<a class="sect s-ar" href="#/ar" data-say="'+UI.ar+'">'+
+      icon('ico-arabic.svg','sect-ico')+'<span class="sect-lbl">'+UI.ar+'</span>'+dots(arDone,STAGES.length)+'</a>'+
+    '<a class="sect s-math" href="#/math" data-say="'+UI.math+'">'+
+      icon('ico-math.svg','sect-ico')+'<span class="sect-lbl">'+UI.math+'</span>'+dots(mDone,D.math.length)+'</a>';
   const extra = [
     [UI.exam, 'ico-exam.svg', '#/exam'],
     [UI.practice, 'ico-practice.svg', '#/practice'],
@@ -153,12 +185,93 @@ routes.home = function(){
     [UI.books, 'ico-books.svg', '#/books'],
     [UI.about, 'ico-about.svg', '#/about']
   ].map(x=>'<a class="tile" href="'+x[2]+'" data-say="'+x[0]+'">'+icon(x[1],'t-ico')+'<span class="t-lbl">'+x[0]+'</span></a>').join('');
-  view.appendChild(el('<div><h2 class="title">'+icon('ico-home.svg','t-ico')+' '+UI.home+'</h2>'+
-    '<div class="grid">'+tiles+'</div><h3 class="title" style="font-size:26px;margin-top:18px">'+UI.exam+'</h3>'+
+  view.appendChild(el('<div><div class="sect-row">'+sec+'</div>'+
+    '<h3 class="title" style="font-size:26px;margin-top:18px">'+UI.exam+'</h3>'+
     '<div class="grid">'+extra+'</div></div>'));
+  bindSay();
+  say(UI.ins_sections);
+};
+routes.ar = function(){
+  setIns(UI.ins_home);
+  const tiles = STAGES.map(s=>{
+    const done = stageDone(s.id);
+    return '<a class="tile '+s.cls+'" href="#/stage/'+s.id+'" data-say="'+s.label+'">'+
+      '<span class="t-badge">'+(done?'⭐':'')+'</span>'+
+      icon(s.ico,'t-ico')+'<span class="t-lbl">'+s.label+'</span></a>';
+  }).join('');
+  view.appendChild(el('<div><h2 class="title">'+icon('ico-arabic.svg','t-ico')+' '+UI.ar+'</h2>'+
+    '<div class="grid">'+tiles+'</div>'+
+    '<div class="row"><a class="btn" href="#/home">← '+UI.home+'</a></div></div>'));
   bindSay();
   say(UI.ins_home);
 };
+routes.math = function(p){
+  if(p[0]) return mathScreen(p[0]);
+  setIns(UI.ins_math);
+  const ICO = {m_num:'١٢٣', m_teens:'١٥', m_tens:'٤٠', m_count:'🍎', m_more:'⬆️⬇️',
+               m_add:'+', m_sub:'−', m_mul:'×', m_div:'÷', m_word:'📖'};
+  const tiles = D.math.map(s=>{
+    const done = (P.drills[s.id]||0)>=s.items.length;
+    return '<a class="tile s-math" href="#/math/'+s.id+'" data-say="'+s.label+'">'+
+      '<span class="t-badge">'+(done?'⭐':'')+'</span>'+
+      '<span class="m-ico">'+ICO[s.id]+'</span>'+
+      '<span class="t-lbl">'+s.label+'</span></a>';
+  }).join('');
+  view.appendChild(el('<div><h2 class="title">'+icon('ico-math.svg','t-ico')+' '+UI.math+'</h2>'+
+    '<div class="grid">'+tiles+'</div>'+
+    '<div class="row"><a class="btn" href="#/home">← '+UI.home+'</a></div></div>'));
+  bindSay();
+  say(UI.ins_math);
+};
+function mathScreen(id){
+  const st = D.math.filter(x=>x.id===id)[0];
+  if(!st){ go('#/math'); return; }
+  itemDrill(st,'#/math',UI.math);
+}
+routes.link = function(){
+  itemDrill(D.link,'#/ar',UI.ar);
+};
+function itemDrill(st,backHash,backLabel){
+  setIns(UI[st.ins]||UI.ins_math);
+  let idx=0;
+  function step(){
+    if(idx>=st.items.length){
+      P.drills[id]=st.items.length; save(); grantBadges();
+      view.innerHTML='';
+      view.appendChild(el('<div><h2 class="title">'+st.label+'</h2>'+stars(st.items.length,st.items.length)+
+        '<div class="row"><a class="btn primary" href="'+backHash+'">'+backLabel+'</a>'+
+        '<button class="btn" id="again">'+UI.retry+'</button></div></div>'));
+      view.querySelector('#again').addEventListener('click',()=>{ idx=0; step(); });
+      say(UI.praise);
+      return;
+    }
+    const it=st.items[idx];
+    view.innerHTML='';
+    view.appendChild(el('<div><div class="row" style="margin:0 0 10px">'+
+      '<button class="btn" id="bReplay">🔊 '+UI.listen+'</button>'+
+      '<a class="btn" href="'+backHash+'">← '+backLabel+'</a></div>'+
+      '<div class="math-card">'+it.q+'</div>'+
+      '<div class="opt-grid" id="opts"></div><div class="row" id="after"></div></div>'));
+    const grid=view.querySelector('#opts');
+    shuffle(it.opts).forEach(o=>{
+      const b=el('<button class="opt'+(o.charAt(0)==='<'?' grp-opt':'')+'">'+o+'</button>');
+      b.addEventListener('click',()=>{
+        if(o===it.opts[it.a]){
+          b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++;
+          grid.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
+          setTimeout(step,900);
+        } else {
+          b.classList.add('bad','shake'); chime('bad'); say(UI.wrong);
+          setTimeout(()=>b.classList.remove('bad','shake'),700);
+        }
+      });
+      grid.appendChild(b);
+    });
+    view.querySelector('#bReplay').addEventListener('click',()=>say(it.say));
+    setTimeout(()=>say(it.say),200);
+  }
+  step();
+}
 function bindSay(){
   view.querySelectorAll('[data-say]').forEach(n=>{
     n.addEventListener('pointerdown',()=>{ say(n.getAttribute('data-say')); n.classList.add('shake'); setTimeout(()=>n.classList.remove('shake'),420); });
@@ -168,6 +281,9 @@ function bindSay(){
 routes.stage = function(p){
   const id=p[0];
   if(id==='letters') return lettersGrid();
+  if(id==='link'){ routes.link(); return; }
+  if(id==='shapes'){ if(p[1]==='drill') return drillScreen('shapes'); return shapesGrid(); }
+  if(id==='link') return (P.drills.link||0)>=D.link.items.length;
   if(id==='reading') return readingHome();
   return drillScreen(id);
 };
@@ -177,16 +293,55 @@ function lettersGrid(){
   h+='<div class="letters-grid">';
   D.letters.forEach((l,i)=>{
     const done=P.letters[l.id];
-    h+='<button class="lcard'+(done?' done':'')+'" data-i="'+i+'" aria-label="'+l.name+'">'+l.g+
-       (done?'<span class="st">★</span>':'')+'</button>';
+    h+='<div class="lcell"><button class="lcard'+(done?' done':'')+'" data-i="'+i+'" aria-label="'+l.name+'">'+l.g+
+       (done?'<span class="st">★</span>':'')+'</button>'+
+       '<button class="lopen" data-open="'+i+'" aria-label="افتح الدرس">📖</button></div>';
   });
   h+='</div>';
   view.appendChild(el('<div>'+h+'</div>'));
   view.querySelectorAll('.lcard').forEach(b=>b.addEventListener('click',()=>{
-    const i=+b.dataset.i; say(D.letters[i].name); setTimeout(()=>go('#/letter/'+i),260);
+    const i=+b.dataset.i; chime('ok'); say(D.letters[i].name);
+  }));
+  view.querySelectorAll('.lopen').forEach(b=>b.addEventListener('click',()=>{
+    go('#/letter/'+b.dataset.open);
   }));
   say(UI.ins_letters);
 }
+function shapesGrid(){
+  setIns(UI.ins_shapes);
+  let h='<h2 class="title">'+icon('ico-shapes.svg','t-ico')+' '+UI.shapes+'</h2><div class="letters-grid">';
+  D.letters.forEach((l,i)=>{
+    h+='<div class="lcell"><button class="lcard" data-i="'+i+'" aria-label="'+l.name+'">'+l.forms[0]+'</button>'+
+       '<button class="lopen" data-open="'+i+'" aria-label="افتح">📖</button></div>';
+  });
+  h+='</div><div class="row"><a class="btn primary" href="#/stage/shapes/drill">🎯 '+UI.ins_drill+'</a></div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  view.querySelectorAll('.lcard').forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.i; chime('ok'); say(D.letters[i].name);
+  }));
+  view.querySelectorAll('.lopen').forEach(b=>b.addEventListener('click',()=>{ go('#/shapes/'+b.dataset.open); }));
+  say(UI.ins_shapes);
+}
+routes.shapes = function(p){
+  const i=+p[0], L=D.letters[i]; if(!L){ go('#/stage/shapes'); return; }
+  setIns(UI.ins_shapes);
+  const labels=[UI.pos_first,UI.pos_mid,UI.pos_last];
+  const words=[L.ex.first,L.ex.mid,L.ex.last];
+  let h='<h2 class="title">'+L.name+'</h2><div class="card" style="text-align:center">'+
+    '<div class="big-letter">'+L.g+'</div></div>';
+  L.forms.forEach((f,k)=>{
+    const w=words[k];
+    const marked=w? w.replace(L.g,'<b>'+L.g+'</b>') : '';
+    h+='<div class="card" style="margin-top:10px;text-align:center">'+
+       '<div class="sub" style="margin:0 0 4px">'+labels[k]+'</div>'+
+       '<button class="form-chip" data-say="'+labels[k]+'" style="font-size:56px">'+f+'</button>'+
+       (w? '<div class="word-card" style="margin-top:8px"><span class="w-txt">'+marked+'</span></div>' : '')+
+       '</div>';
+  });
+  h+='<div class="row"><a class="btn primary" href="#/stage/shapes/drill">🎯 تمرين</a><a class="btn" href="#/stage/shapes">كل الحروف</a></div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  bindSay(); say(UI.ins_shapes);
+};
 routes.letter = function(p){
   const i=+p[0], L=D.letters[i];
   setIns(UI.ins_letter);
@@ -280,6 +435,7 @@ function readingHome(){
     '<a class="tile s-reading" href="#/sentences" data-say="جمل">'+icon('ico-sentence.svg','t-ico')+'<span class="t-lbl">جمل</span></a></div></div>'));
   bindSay(); say(UI.ins_reading);
 }
+routes.stage2=function(){};
 routes.words=function(){
   let idx=0;
   function step(){
@@ -329,12 +485,12 @@ routes.sentences=function(){
 };
 routes.badges=function(){
   setIns(UI.ins_badges);
-  const list=STAGES.map(s=>[s.badge, s.label]).concat([['literacy','وسام محو الأمية']]);
+  const list=STAGES.map(s=>[s.badge, s.label]).concat([['math',UI.math],['literacy','وسام محو الأمية']]);
   let h='<h2 class="title">'+icon('ico-badges.svg','t-ico')+' '+UI.badges+'</h2><div class="badges-grid">';
   list.forEach(function(pair){
     const b=pair[0], label=pair[1];
     const st=STAGES.filter(function(x){return x.badge===b;})[0];
-    const on=!!P.badges[b] || (st && stageDone(st.id)) || (b==='literacy' && P.testPassed);
+    const on=!!P.badges[b] || (st && stageDone(st.id)) || (b==='math' && mathAllDone()) || (b==='literacy' && P.testPassed);
     h+='<div class="badge'+(on?' on':'')+'" data-say="'+(on?'مبروك، خدت وسام '+label:'لسه مقفول، خلص '+label)+'">'+
        icon('badge-'+b+'.svg','b-ico')+'<div class="b-lbl">'+label+'</div><div class="b-state">'+(on?'✔ '+UI.done:UI.locked)+'</div></div>';
   });
@@ -746,12 +902,29 @@ const THEME_KEY='iqra_theme_v1';
 function applyTheme(t){
   const dark=(t==='dark');
   document.documentElement.classList.toggle('dark',dark);
-  const b=$('#bTheme');
-  if(b){ b.innerHTML='<span aria-hidden="true">'+(dark?'☀️':'🌙')+'</span>'; b.setAttribute('aria-label',dark?UI.theme_day:UI.theme_night); }
+  const em=$('#thEm'), tx=$('#thTx'), bt=$('#bTheme');
+  if(em) em.textContent = dark?'☾':'☀';
+  if(tx) tx.textContent = dark?'ليلي':'نهاري';
+  if(bt) bt.setAttribute('aria-label', dark?'الوضع الليلي — دوس للنهاري':'الوضع النهاري — دوس لليلي');
   const m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',dark?'#3A121C':'#5C1B2B');
 }
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY)||'light'; }catch(e){ return 'light'; } }
 applyTheme(getTheme());
+function paintMute(){
+  const em=$('#sndEm'), tx=$('#sndTx'), bt=$('#btnSay');
+  if(em) em.textContent = MUTED?'🔇':'🔊';
+  if(tx) tx.textContent = MUTED?'مكتوم':'الصوت';
+  if(bt) bt.setAttribute('aria-label', MUTED?'الصوت مقفول — دوس للتشغيل':'الصوت شغال — دوس للكتم');
+}
+paintMute();
+(function(){ const b=$('#btnSay'); if(!b) return;
+  b.addEventListener('click',()=>{
+    MUTED=!MUTED;
+    try{ localStorage.setItem('iqra_muted_v1',MUTED?'1':'0'); }catch(e){}
+    paintMute();
+    if(!MUTED){ chime('ok'); }
+  });
+})();
 (function(){ const b=$('#bTheme'); if(!b) return;
   b.addEventListener('click',()=>{
     const dark=!document.documentElement.classList.contains('dark');
