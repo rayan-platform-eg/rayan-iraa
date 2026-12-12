@@ -1770,10 +1770,8 @@ function applyTheme(t){
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY)||'light'; }catch(e){ return 'light'; } }
 applyTheme(getTheme());
 function paintMute(){
-  const em=$('#sndEm'), tx=$('#sndTx'), bt=$('#btnSay');
-  if(em) em.textContent = MUTED?'🔇':'🔊';
-  if(tx) tx.textContent = MUTED?'مكتوم':'الصوت';
-  if(bt) bt.setAttribute('aria-label', MUTED?'الصوت مقفول — دوس للتشغيل':'الصوت شغال — دوس للكتم');
+  const bt=$('#btnSay');
+  if(bt){ bt.classList.toggle('is-muted', MUTED); bt.setAttribute('aria-label', MUTED?'الصوت مقفول — دوس للتشغيل':'الصوت شغال — دوس للكتم'); }
 }
 paintMute();
 (function(){ const b=$('#btnSay'); if(!b) return;

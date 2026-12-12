@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اقرأ">
-<link rel="stylesheet" href="styles.css?v=35">
+<link rel="stylesheet" href="styles.css?v=36">
 <script>try{if(localStorage.getItem('iqra_theme_v1')==='dark'){document.documentElement.className='dark';}}catch(e){}</script>
 </head>
 <body>
@@ -29,11 +29,10 @@
     <span class="brand-name">اقرأ</span>
   </a>
   <div class="hdr-actions">
-    <button id="bSearch" class="ico-btn" aria-label="بحث"><span aria-hidden="true">🔍</span></button>
-    <button id="bBack" class="ico-btn" aria-label="رجوع"><span aria-hidden="true" class="arrow">→</span></button>
-    <button id="btnSay" class="ico-btn lbl" aria-label="الصوت"><span aria-hidden="true" class="em" id="sndEm">🔊</span><span class="tx" id="sndTx">الصوت</span></button>
-    <button id="bSet" class="ico-btn" aria-label="الإعدادات"><span aria-hidden="true">⚙</span></button>
-    <a href="#/home" class="ico-btn" aria-label="الرئيسية"><span aria-hidden="true">🏠</span></a>
+    <button id="bSearch" class="ico-btn" aria-label="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    <button id="bBack" class="ico-btn" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg></button>
+    <button id="btnSay" class="ico-btn" aria-label="الصوت"><span id="sndEm" class="snd-ico"><svg class="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9.5a3.5 3.5 0 010 5"/><path d="M18.5 7a7 7 0 010 10"/></svg><svg class="snd-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 10l5 5M21 10l-5 5"/></svg></span></button>
+    <button id="bSet" class="ico-btn" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6h.09A1.65 1.65 0 0010 3.09V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9v.09a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
   </div>
 </header>
 <main id="view" class="view" tabindex="-1"></main>
@@ -53,6 +52,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" class="fx" aria-hidden="true"></div>
 <script src="data.js?v=14"></script>
-<script src="app.js?v=52"></script>
+<script src="app.js?v=53"></script>
 </body>
 </html>
