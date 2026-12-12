@@ -96,7 +96,7 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){ flash(); }
 }
-function flash(){ const f=$('#fx'); f.innerHTML='<div class="pop" style="font-size:64px">🔊</div>'; setTimeout(()=>f.innerHTML='',700); }
+function flash(){ const b=$('#btnSay'); if(!b) return; b.classList.add('pulse'); setTimeout(()=>b.classList.remove('pulse'),700); }
 function chime(kind){
   if(MUTED) return;
   const c=actx(); if(!c) return;

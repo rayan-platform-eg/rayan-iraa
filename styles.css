@@ -123,7 +123,9 @@ table.tb td{border-bottom:2px solid #d9d2c2;padding:8px 4px;vertical-align:top}
 .toast.show{display:flex}
 .toast .t-in{background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:14px;font-weight:800;font-size:20px}
 .fx{position:fixed;inset:0;pointer-events:none;z-index:50}
-.fx .pop{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:96px;animation:pop .7s ease-out forwards}
+.fx .pop{position:absolute;left:50%;bottom:10%;transform:translate(-50%,0);font-size:72px;animation:pop .7s ease-out forwards}
+.ico-btn.pulse{animation:sndpulse .7s ease-out}
+@keyframes sndpulse{0%{transform:scale(1)}40%{transform:scale(1.14);box-shadow:0 0 0 6px rgba(233,162,0,.45)}100%{transform:scale(1)}}
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}40%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
 .shake{animation:shk .4s}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
