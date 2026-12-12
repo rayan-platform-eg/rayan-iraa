@@ -69,6 +69,8 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
+const CACHE_NAME='iqra-v21';
+let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
   // صوت واحد بس في أي لحظة: نوقف أي تشغيل سابق (ملف أو نطق الجهاز)
@@ -441,7 +443,7 @@ function stepShell(title, idx, total){
   view.innerHTML='';
   view.appendChild(el('<div>'+
     '<div class="dbar"><span class="dday">'+title+'</span><span class="dprog">'+num(idx)+' من '+num(total)+'</span></div>'+
-    '<div class="score-bar"><i style="width:'+Math.round(idx/Math.max(1,total)*100)+'%"></i></div>'+
+    (idx>0?'<div class="score-bar"><i style="width:'+Math.round(idx/Math.max(1,total)*100)+'%"></i></div>':'')+
     '<div class="row" style="margin:0 0 8px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button>'+
     '<a class="btn" href="#/home">🏠 '+UI.home+'</a></div>'+
     '<div id="stepBody"></div></div>'));
@@ -451,8 +453,8 @@ function renderStep(it, title, idx, total, onDone){
   window.IQRA_CURRENT = it;
   var body=stepShell(title, idx, total);
   var answered=false;
-  function ok(){ if(answered) return; answered=true; chime('ok'); celebrate(UI.praise); setTimeout(onDone, 850); }
-  function bad(btn){ chime('bad'); say(UI.wrong); btn.classList.add('bad'); setTimeout(function(){btn.classList.remove('bad');},700); }
+  function ok(){ if(answered) return; answered=true; chime('ok'); toast('✔️ إجابة صحيحة',1100); celebrate(UI.praise); setTimeout(onDone, 850); }
+  function bad(btn){ chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); btn.classList.add('bad'); setTimeout(function(){btn.classList.remove('bad');},700); }
   if(it.kind==='card'){
     var v=it.video;
     body.appendChild(el('<div class="card lesson-card">'+
@@ -531,10 +533,10 @@ function renderStep(it, title, idx, total, onDone){
       if(b.dataset.ch===parts[i]){
         slot.textContent=b.dataset.ch; slot.dataset.filled='1'; slot.classList.add('on');
         b.dataset.used='1'; b.style.visibility='hidden';
-        chime('ok');
+        chime('ok'); toast('✔️ حرف صح',800);
         var done=Array.prototype.every.call(slotsEl.children,function(x){ return x.dataset.filled; });
         if(done) ok();
-      } else { bad(slot); }
+      } else { toast('✖ حاول تاني',1200); bad(slot); }
     }
     setTimeout(function(){ say(it.say); },150);
     return;
@@ -573,9 +575,9 @@ function renderStep(it, title, idx, total, onDone){
           ln.setAttribute('stroke','#1F6B3A'); ln.setAttribute('stroke-width','7'); ln.setAttribute('stroke-linecap','round');
           svg.appendChild(ln);
           sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done');
-          sel=null; left++; chime('ok'); say(w);
+          sel=null; left++; chime('ok'); toast('✔️ وصلة صح',900); say(w);
           if(left===pairs.length) ok();
-        } else { bad(b); }
+        } else { toast('✖ حاول تاني',1200); bad(b); }
       });
       colL.appendChild(b);
     });
@@ -733,7 +735,7 @@ routes.progress=function(){
   D.math.forEach(function(s){ if(P.stageTests && P.stageTests[s.id]) stagesDone++; });
   var rows=[
     [num(days), daysCap(days)+' من '+num(TOTAL_DAYS)],
-    [num(correct), 'إجابة صح من '+num(total)],
+    [num(correct), total? ('إجابة صح من '+num(total)) : 'لسه ما جاوبتش'],
     [num(acc)+'٪', 'نسبة الدقة'],
     [num(lettersDone)+' من ٢٨', lettersCap(lettersDone)],
     [num(stagesDone)+' من '+num(stagesTotal), testsCap(stagesDone)]
@@ -838,7 +840,7 @@ routes.ar = function(){
   }).join('');
   view.appendChild(el('<div><h2 class="title">'+icon('ico-arabic.svg','t-ico')+' '+UI.ar+'</h2>'+
     '<div class="grid">'+tiles+'</div>'+
-    '<h2 class="title" style="margin-top:16px">زيادة تدريب</h2>'+
+    '<h2 class="title" style="margin-top:16px">تدريب إضافي</h2>'+
     '<div class="grid">'+extraTiles+'</div>'+
     '<div class="row"><a class="btn" href="#/home">← '+UI.home+'</a></div></div>'));
   bindSay();
@@ -871,11 +873,12 @@ routes.link = function(){
   itemDrill(D.link,'#/ar',UI.ar);
 };
 function itemDrill(st,backHash,backLabel){
+  curDrillId=st.id;
   setIns(UI[st.ins]||UI.ins_math);
   let idx=0;
   function step(){
     if(idx>=st.items.length){
-      P.drills[id]=st.items.length; save(); grantBadges();
+      P.drills[st.id]=st.items.length; save(); grantBadges();
       view.innerHTML='';
       view.appendChild(el('<div><h2 class="title">'+st.label+'</h2>'+stars(st.items.length,st.items.length)+
         '<div class="row"><a class="btn primary" href="'+backHash+'">'+backLabel+'</a>'+
@@ -1017,7 +1020,8 @@ function startLetterQuiz(i){
 function renderQuiz(cfg){
   setIns(UI.ins_drill);
   view.innerHTML='';
-  const wrap=el('<div><div class="row" style="margin:0 0 10px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button></div>'+
+  const wrap=el('<div><p class="quiz-ins">'+(UI['ins_'+curDrillId]||'')+'</p>'+(cfg.sayText?'<div class="quiz-prompt">'+cfg.sayText+'</div>':'')+
+    '<div class="row" style="margin:0 0 10px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button></div>'+
     '<div class="opt-grid" id="opts"></div><div class="row" id="after"></div></div>');
   view.appendChild(wrap);
   const grid=wrap.querySelector('#opts');
@@ -1045,6 +1049,7 @@ function renderQuiz(cfg){
   setTimeout(()=>say(cfg.sayText),150);
 }
 function drillScreen(id){
+  curDrillId=id;
   const bank=D[id];
   const items = Array.isArray(bank) ? bank : ((bank&&bank.items)||[]);
   const s = STAGES.find(x=>x.id===id) || {label:(bank&&bank.label)||id, ins:UI['ins_'+id]||UI.ins_drill};
@@ -1137,7 +1142,7 @@ routes.passage=function(pp){
       b.addEventListener('click',function(){
         say(o);
         if(o===q.opts[q.a]){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise2); qi++; setTimeout(askQ,900); }
-        else { b.classList.add('bad'); chime('bad'); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad'); },700); }
+        else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad'); },700); }
       });
       grid.appendChild(b);
     });
@@ -1164,8 +1169,8 @@ routes.words=function(){
       const b=el('<button class="opt">'+o+'</button>');
       b.addEventListener('click',()=>{
         say(o);
-        if(o===w.w){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++; setTimeout(step,900); }
-        else { b.classList.add('bad'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
+        if(o===w.w){ b.classList.add('ok'); chime('ok'); toast('✔️ إجابة صحيحة',1100); celebrate(UI.praise); idx++; setTimeout(step,900); }
+        else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
     });
@@ -1187,8 +1192,8 @@ routes.sentences=function(){
     shuffle([s.icon].concat(others)).forEach(ic=>{
       const b=el('<button class="opt pic" aria-label="اختيار صورة">'+twemoji(ic)+'</button>');
       b.addEventListener('click',()=>{
-        if(ic===s.icon){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++; setTimeout(step,900); }
-        else { b.classList.add('bad'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
+        if(ic===s.icon){ b.classList.add('ok'); chime('ok'); toast('✔️ إجابة صحيحة',1100); celebrate(UI.praise); idx++; setTimeout(step,900); }
+        else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
     });
@@ -1554,7 +1559,7 @@ routes.imla=function(){
       for(var dy=-16;dy<=16&&!near;dy+=8) for(var dx=-16;dx<=16&&!near;dx+=8){
         var xx=pt[0]+dx, yy=pt[1]+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue;
         // check against mask quickly via maskFor data cached
-        if(maskAlpha[yy*W+xx]>128) near=true; }
+        if(maskAlpha[(yy*W+xx)*4+3]>128) near=true; }
       if(!near) outside++;
     });
     return {cov:covered/m.pts.length, out: inked.length? outside/inked.length : 1};
@@ -1629,7 +1634,7 @@ routes.exam=function(){
   setIns(UI.ins_exam);
   let h='<h2 class="title">'+icon('ico-exam.svg','t-ico')+' '+UI.exam+'</h2>';
   h+='<div class="list">';
-  D.steps.forEach((s,i)=>{ h+='<div class="card step" data-say="'+s+'"><span class="n">'+(i+1)+'</span><div>'+s+'</div></div>'; });
+  D.steps.forEach((s,i)=>{ h+='<div class="card step" data-say="'+s+'"><span class="n">'+num(i+1)+'</span><div>'+s+'</div></div>'; });
   h+='</div>';
   h+='<div class="card" style="margin-top:12px"><h3>شكل الامتحان</h3><table class="tb">'+
      '<tr><td>المادة</td><td>لغة عربية — ١٠٠ درجة، ٦٠ دقيقة</td></tr>'+
@@ -1637,7 +1642,7 @@ routes.exam=function(){
      '<tr><td>س٢</td><td>رتّب الكلمات لتكون جملة مفيدة</td></tr>'+
      '<tr><td>س٣</td><td>اكتب ثلاثة أسطر عن موضوع</td></tr>'+
      '<tr><td>س٤</td><td>اكتب ما يملى عليك</td></tr>'+
-     '<tr><td>+</td><td>مادة حساب — ١٠٠ درجة</td></tr></table>'+
+     '<tr><td>—</td><td>مادة حساب — ١٠٠ درجة</td></tr></table>'+
      '<p class="muted">الشكل مأخوذ من النماذج الاسترشادية الرسمية للهيئة.</p></div>';
   h+='<div class="card" style="margin-top:12px"><h3>المصادر الرسمية</h3>'+
      '<p><a href="#" data-ext="https://eaea.gov.eg/n/" data-ext-title="الهيئة العامة لتعليم الكبار">الموقع الرسمي للهيئة العامة لتعليم الكبار</a></p>'+
@@ -1871,7 +1876,7 @@ routes.videos=function(){
 };
 const BOOKS=[
  {t:'نور البيان في تعليم القراءة وترتيل القرآن', a:'نور محمد حقاني', cov:'book-nb.svg',
-  open:'https://islamicbulletin.org/en/ebooks/Nour-Albayan/toc/', note:'الكتاب محفوظ الحقوق — بنفتحه من موقعه مش من عندنا'},
+  open:'https://islamicbulletin.org/en/ebooks/Nour-Albayan/toc/', note:'حقوق الكتاب محفوظة — بنفتحه من موقعه مش من عندنا'},
  {t:'أتعلم أتنور — لغة عربية', a:'الهيئة العامة لتعليم الكبار (٢٠٢١)', cov:'cover-atanawar.png',
   open:'https://drive.google.com/file/d/11e3Bck3lxZu-HoaHm7TFvlMlaoZGmHV1/preview',
   dl:'https://drive.google.com/uc?export=download&id=11e3Bck3lxZu-HoaHm7TFvlMlaoZGmHV1', note:'منشور رسميًا من الهيئة'},
@@ -2050,7 +2055,12 @@ routes.settings=function(){
     view.querySelector('#offState').textContent = done ? 'الأصوات والصور متنزّلة على الجهاز ✓' : 'لسه ما نزّلتش حاجة. التنزيل موجود في «عن المنصة».';
   }
   paintOfflineState();
-  view.querySelector('#verLine').textContent='اقرأ — نسخة التطبيق ٥٠، نسخة الكاش iqra-v21.';
+  var appV='?', cssV='?';
+  try{
+    var as=document.querySelector('script[src*="app.js?v="]'); if(as) appV=as.getAttribute('src').split('v=')[1];
+    var cs=document.querySelector('link[href*="styles.css?v="]'); if(cs) cssV=cs.getAttribute('href').split('v=')[1];
+  }catch(e){}
+  view.querySelector('#verLine').textContent='اقرأ — نسخة التطبيق '+appV+'، نسخة التصميم '+cssV+'، نسخة الكاش '+CACHE_NAME+'.';
   say('الإعدادات');
 };
 /* ===== رجوع جوه المنصة ===== */
