@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v28';
+const CACHE_NAME='iqra-v29';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -299,6 +299,13 @@ function pickOthers(arr, key, n, exclude){
     if(x!==exclude && out.indexOf(x)<0) out.push(x);
   }
   return out;
+}
+function nameOf(ch){
+  var base=String(ch||'').replace(/[\u0640\u064B-\u0652]/g,'');
+  var hit=D.letters.filter(function(L){ return L.g===base || (L.forms||[]).indexOf(ch)>=0; })[0];
+  if(hit) return hit.name;
+  if(base==='ا'){ var al=D.letters.filter(function(L){ return L.name==='ألف'; })[0]; if(al) return al.name; }
+  return String(ch||'');
 }
 function letterItem(L){
   var opts=[L.g];
@@ -532,7 +539,7 @@ function renderStep(it, title, idx, total, onDone){
     pool.forEach(function(ch){
       var b=el('<button class="btn">'+ch+'</button>');
       b.addEventListener('click',function(){
-        say(ch); built+=ch; builtEl.textContent=built;
+        say(nameOf(ch)); built+=ch; builtEl.textContent=built;
         if(built===it.word){ ok(); }
         else if(built.length>=it.word.length){ chime('bad'); say(UI.wrong); setTimeout(function(){ built=''; builtEl.textContent=''; },700); }
       });
@@ -562,7 +569,7 @@ function renderStep(it, title, idx, total, onDone){
         document.body.appendChild(dragEl);
         try{ b.setPointerCapture(e.pointerId); }catch(err){}
         b.style.opacity='.35';
-        say(ch);
+        say(nameOf(ch));
       });
       b.addEventListener('pointermove',function(e){
         if(!dragEl) return;
@@ -610,7 +617,7 @@ function renderStep(it, title, idx, total, onDone){
       b.addEventListener('click',function(){
         if(b.classList.contains('done')) return;
         Array.prototype.forEach.call(colR.children,function(x){ x.classList.remove('sel'); });
-        b.classList.add('sel'); sel=b; say(ch);
+        b.classList.add('sel'); sel=b; say(nameOf(ch));
       });
       colR.appendChild(b);
     });
@@ -1793,7 +1800,7 @@ routes.paper=function(p){
       pool.forEach(ch=>{
         const b=el('<button class="btn">'+ch+'</button>');
         b.addEventListener('click',()=>{
-          say(ch); built+=ch; builtEl.textContent=built;
+          say(nameOf(ch)); built+=ch; builtEl.textContent=built;
           if(built===word){ chime('ok'); celebrate(UI.praise); qi++; setTimeout(step,900); }
           else if(built.length>=word.length){ chime('bad'); say(UI.wrong); setTimeout(()=>{built='';builtEl.textContent='';},700); }
         });
