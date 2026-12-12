@@ -456,3 +456,7 @@ html.dark .seg-b.on{background:var(--eq-primary);color:var(--eq-on-primary);bord
 /* D-08: روابط المصادر الرسمية ٤٤ بكسل */
 #view .card p a{min-height:44px;display:inline-flex;align-items:center;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 #view .card p{line-height:1.7}
+
+/* منع السحب الأفقي على الموبايل: مفيش حاجة تخرج برة الشاشة */
+html{overflow-x:hidden;max-width:100%}
+#view{overflow-x:hidden;max-width:100%}

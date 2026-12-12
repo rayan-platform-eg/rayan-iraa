@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v24';
+const CACHE_NAME='iqra-v25';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
