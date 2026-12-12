@@ -486,10 +486,10 @@ routes.exam=function(){
      '<tr><td>+</td><td>مادة حساب — ١٠٠ درجة</td></tr></table>'+
      '<p class="muted">الشكل مأخوذ من النماذج الاسترشادية الرسمية للهيئة.</p></div>';
   h+='<div class="card" style="margin-top:12px"><h3>المصادر الرسمية</h3>'+
-     '<p><a href="https://eaea.gov.eg/n/" target="_blank" rel="noopener">الموقع الرسمي للهيئة العامة لتعليم الكبار</a></p>'+
-     '<p><a href="https://eaea.gov.eg/n/?p=173" target="_blank" rel="noopener">استعلام عن شهادة محو الأمية</a></p>'+
-     '<p><a href="https://eaea.gov.eg/n/?p=7689" target="_blank" rel="noopener">المناهج التعليمية</a></p>'+
-     '<p class="muted">الدورات الامتحانية الأربع (يناير، أبريل، يوليو، أكتوبر)، وأصل بطاقة الرقم القومي السارية، ونظام الامتحان الفوري، ومدة إعلان النتيجة: من الدليل الاسترشادي الصادر عن الهيئة العامة لتعليم الكبار (مايو ٢٠٢٢). الرسوم والمستندات الإضافية مش معلنة على موقع الهيئة — اسأل الفرع.</p></div>';
+     '<p><a href="#" data-ext="https://eaea.gov.eg/n/" data-ext-title="الهيئة العامة لتعليم الكبار">الموقع الرسمي للهيئة العامة لتعليم الكبار</a></p>'+
+     '<p><a href="#" data-ext="https://eaea.gov.eg/n/?p=173" data-ext-title="استعلام عن النتيجة">استعلام عن النتيجة من موقع الهيئة</a></p>'+
+     '<p><a href="#" data-ext="https://eaea.gov.eg/n/?p=7689" data-ext-title="المناهج التعليمية">المناهج التعليمية</a></p>'+
+     '<p class="muted">الدورات الامتحانية الأربع (يناير، أبريل، يوليو، أكتوبر)، وأصل بطاقة الرقم القومي السارية، ونظام الامتحان الفوري، ومدة إعلان النتيجة: من الدليل الاسترشادي الصادر عن الهيئة العامة لتعليم الكبار (مايو ٢٠٢٢). المستندات الإضافية مش معلنة على موقع الهيئة — اسأل الفرع.</p></div>';
   h+='<div class="row"><a class="btn amber" href="#/practice">'+UI.practice+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
   bindSay(); say(UI.ins_exam);
@@ -640,7 +640,7 @@ function makeCert(name){
   g.fillStyle='#1E4D3D'; g.textAlign='center';
   g.font='700 54px "Cairo",Tahoma,sans-serif'; g.fillText('منصة اقرأ', 540, 200);
   g.fillStyle='#B36A00'; g.font='700 72px "Cairo",Tahoma,sans-serif'; g.fillText('وسام محو الأمية', 540, 330);
-  g.fillStyle='#14201C'; g.font='700 46px "Cairo",Tahoma,sans-serif'; g.fillText('تُمنح هذه الشهادة إلى', 540, 470);
+  g.fillStyle='#14201C'; g.font='700 46px "Cairo",Tahoma,sans-serif'; g.fillText('ده وسام محو الأمية لـ', 540, 470);
   g.fillStyle='#1E4D3D'; g.font='700 86px "Cairo",Tahoma,sans-serif'; g.fillText(name, 540, 610);
   g.fillStyle='#14201C'; g.font='400 38px "Cairo",Tahoma,sans-serif';
   g.fillText('لإتمام مسار تعلم القراءة والكتابة', 540, 710);
@@ -653,7 +653,8 @@ function makeCert(name){
   g.font='700 34px "Cairo",Tahoma,sans-serif'; g.fillStyle='#B36A00';
   g.fillText('جاهز للتقدم لامتحان الهيئة العامة لتعليم الكبار', 540, 1080);
   g.fillStyle='#14201C'; g.font='400 28px "Cairo",Tahoma,sans-serif';
-  g.fillText('شهادة تدريبية من منصة اقرأ — مش بديل عن شهادة الهيئة', 540, 1170);
+  g.fillText('ده وسام من المنصة، مش امتحان رسمي.', 540, 1160);
+  g.fillText('امتحان الهيئة العامة لتعليم الكبار بتقدمه بنفسك في الفرع.', 540, 1210);
   const out=view.querySelector('#certOut');
   out.innerHTML='';
   const img=new Image(); img.src=c.toDataURL('image/png'); img.style.width='100%'; img.style.border='4px solid #14201C'; img.style.borderRadius='16px';
@@ -667,7 +668,7 @@ const VIDEOS=[
  ['Wxjx74BJXOg','تعليم حرفي: ت - م'],['m-UhTzTacLA','تعليم حروف: ت - خ - ر - ص'],
  ['f8t17-ewaHs','تعليم حروف: ع - ل - هـ'],['zwUYdUHLDko','تعليم حروف: أ - ج - د - ي'],
  ['tZ5clBWeVFM','تعليم حروف: س - ح - ر - ب'],['Tu2BCC8JtXY','تعليم حروف: خ - ط - ك'],
- ['N0U-2V7S44g','ال الشمسية و ال القمرية'],['_4rE3NSOrv8','درس شهادة الميلاد'],
+ ['N0U-2V7S44g','ال الشمسية و ال القمرية'],['_4rE3NSOrv8','درس ورقة الميلاد'],
  ['Ec-TaUlqsXw','درس أسرة كامل'],['Y-CwuPEcdT0','درس حق العلاج'],
  ['tjiI6wFbMYk','درس عقد الزواج'],['TbWbwxVaxwU','درس نهر النيل'],['VvZFrsWI32Q','درس تعالوا ننتخب']
 ];
@@ -679,7 +680,7 @@ routes.videos=function(){
     '<iframe id="frame" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>'+
     '<div class="list">';
   VIDEOS.forEach(function(v,i){
-    h+='<button class="card vid" data-i="'+i+'" style="width:100%;text-align:right;background:#fff">'+
+    h+='<button class="card vid" data-i="'+i+'" style="width:100%;text-align:right;background:var(--card)">'+
       '<img src="https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg" alt="" loading="lazy">'+
       '<div><div class="vt">'+v[1]+'</div><div class="vc">قناة الهيئة الرسمية</div></div></button>';
   });
@@ -716,8 +717,8 @@ routes.books=function(){
     h+='<div class="card"><div class="book"><img class="cover" src="covers/'+b.cov+'" alt="">'+
       '<div style="flex:1"><h3>'+b.t+'</h3><p>'+b.a+'</p><p class="muted">'+b.note+'</p>'+
       '<div class="row" style="justify-content:flex-start">'+
-      '<a class="btn primary" href="'+b.open+'" target="_blank" rel="noopener">'+UI.open_book+'</a>'+
-      (b.dl?'<a class="btn" href="'+b.dl+'" target="_blank" rel="noopener">'+UI.download+'</a>':'')+
+      '<a class="btn primary" href="#" data-ext="'+b.open+'" data-ext-title="'+b.title+'">'+UI.open_book+'</a>'+
+      (b.dl?'<a class="btn" href="#" data-ext="'+b.dl+'" data-ext-title="'+b.title+'">'+UI.download+'</a>':'')+
       '</div></div></div></div>';
   });
   h+='</div>';
@@ -737,9 +738,61 @@ routes.about=function(){
    '<div class="card" style="margin-top:12px"><h3>صور الكلمات</h3>'+
    '<p>رسومات Twemoji (CC-BY 4.0).</p></div>'+
    '<div class="card" style="margin-top:12px"><h3>مهم</h3>'+
-   '<p>المنصة للتدريب. شهادة محو الأمية الرسمية بتتطلع من الهيئة العامة لتعليم الكبار.</p></div></div>'));
+   '<p>المنصة للتدريب. الوسام اللي بتاخده من المنصة مش امتحان رسمي، وامتحان الهيئة العامة لتعليم الكبار بتقدمه بنفسك في الفرع.</p></div></div>'));
   say(UI.ins_about);
 };
+/* ===== الوضع الليلي ===== */
+const THEME_KEY='iqra_theme_v1';
+function applyTheme(t){
+  const dark=(t==='dark');
+  document.documentElement.classList.toggle('dark',dark);
+  const b=$('#bTheme');
+  if(b){ b.innerHTML='<span aria-hidden="true">'+(dark?'☀️':'🌙')+'</span>'; b.setAttribute('aria-label',dark?UI.theme_day:UI.theme_night); }
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',dark?'#0E1512':'#1E4D3D');
+}
+function getTheme(){ try{ return localStorage.getItem(THEME_KEY)||'light'; }catch(e){ return 'light'; } }
+applyTheme(getTheme());
+(function(){ const b=$('#bTheme'); if(!b) return;
+  b.addEventListener('click',()=>{
+    const dark=!document.documentElement.classList.contains('dark');
+    try{ localStorage.setItem(THEME_KEY,dark?'dark':'light'); }catch(e){}
+    applyTheme(dark?'dark':'light'); chime('ok'); say(dark?UI.theme_night:UI.theme_day);
+  });
+})();
+/* ===== رجوع جوه المنصة ===== */
+(function(){
+  try{
+    const h=location.hash;
+    if(!h||h==='#/'||h==='#/home'){
+      history.replaceState(Object.assign({},history.state||{},{iqra:1}),'');
+      history.pushState({iqra:1,pad:1},'',location.hash||'#/home');
+    }
+  }catch(e){}
+  const b=$('#bBack');
+  if(b) b.addEventListener('click',()=>{ if(history.length>1){ history.back(); } else { go('#/home'); } });
+})();
+/* ===== لينك بره يفتح جوه المنصة ===== */
+function closeExt(){ const ov=$('#ovl'); if(ov){ ov.style.display='none'; const f=$('#ovlFrame'); if(f) f.src='about:blank'; } }
+function openExt(url,title){
+  let ov=$('#ovl');
+  if(!ov){
+    ov=el('<div id="ovl" class="ovl"><div class="ovl-bar"><button id="ovlClose" class="ico-btn" aria-label="اقفل"><span aria-hidden="true">✕</span></button><span id="ovlTitle" class="ovl-t"></span><a id="ovlOut" class="btn" target="_blank" rel="noopener">'+UI.open_inside+'</a></div><div class="ovl-body"><iframe id="ovlFrame" referrerpolicy="no-referrer" allow="fullscreen"></iframe></div></div>');
+    document.body.appendChild(ov);
+    $('#ovlClose').addEventListener('click',()=>{ history.back(); });
+    window.addEventListener('popstate',()=>{ if($('#ovl')) closeExt(); });
+  }
+  $('#ovlTitle').textContent=title||'';
+  $('#ovlOut').href=url;
+  $('#ovlFrame').src=url;
+  ov.style.display='flex';
+  try{ history.pushState({iqra:1,ovl:1},''); }catch(e){}
+}
+document.addEventListener('click',function(e){
+  const a=e.target && e.target.closest ? e.target.closest('[data-ext]') : null;
+  if(!a) return;
+  e.preventDefault();
+  openExt(a.getAttribute('data-ext'),a.getAttribute('data-ext-title')||'');
+});
 $('#splashBtn').addEventListener('click',()=>{
   $('#splash').classList.add('hide');
   actx(); chime('ok'); say(UI.ins_home);

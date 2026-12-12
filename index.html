@@ -11,7 +11,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اقرأ">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
+<script>try{if(localStorage.getItem('iqra_theme_v1')==='dark'){document.documentElement.className='dark';}}catch(e){}</script>
 </head>
 <body>
 <div id="splash" class="splash">
@@ -28,14 +29,16 @@
     <span class="brand-name">اقرأ</span>
   </a>
   <div class="hdr-actions">
+    <button id="bBack" class="ico-btn" aria-label="رجوع"><span aria-hidden="true" class="arrow">→</span></button>
     <button id="btnSay" class="ico-btn" aria-label="اسمع تاني"><span aria-hidden="true">🔊</span></button>
+    <button id="bTheme" class="ico-btn" aria-label="الوضع الليلي"><span aria-hidden="true">🌙</span></button>
     <a href="#/home" class="ico-btn" aria-label="الرئيسية"><span aria-hidden="true">🏠</span></a>
   </div>
 </header>
 <main id="view" class="view" tabindex="-1"></main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" class="fx" aria-hidden="true"></div>
-<script src="data.js?v=3"></script>
-<script src="app.js?v=7"></script>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
