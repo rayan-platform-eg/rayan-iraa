@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اقرأ">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=22">
 <script>try{if(localStorage.getItem('iqra_theme_v1')==='dark'){document.documentElement.className='dark';}}catch(e){}</script>
 </head>
 <body>
@@ -29,6 +29,7 @@
     <span class="brand-name">اقرأ</span>
   </a>
   <div class="hdr-actions">
+    <button id="bSearch" class="ico-btn" aria-label="بحث"><span aria-hidden="true">🔍</span></button>
     <button id="bBack" class="ico-btn" aria-label="رجوع"><span aria-hidden="true" class="arrow">→</span></button>
     <button id="btnSay" class="ico-btn lbl" aria-label="الصوت"><span aria-hidden="true" class="em" id="sndEm">🔊</span><span class="tx" id="sndTx">الصوت</span></button>
     <button id="bTheme" class="ico-btn lbl" aria-label="الوضع الليلي"><span aria-hidden="true" class="em" id="thEm">☀</span><span class="tx" id="thTx">نهاري</span></button>
@@ -36,9 +37,19 @@
   </div>
 </header>
 <main id="view" class="view" tabindex="-1"></main>
+<div id="search" class="sov" hidden>
+  <div class="sov-box" role="dialog" aria-modal="true" aria-label="بحث">
+    <div class="sov-top">
+      <input id="sInput" class="sov-in" type="search" inputmode="search" autocomplete="off" placeholder="اكتب أو دوس الميكروفون">
+      <button id="sMic" class="ico-btn sov-mic" aria-label="بحث بالصوت"><span aria-hidden="true">🎤</span></button>
+      <button id="sClose" class="ico-btn" aria-label="اقفل البحث"><span aria-hidden="true">✕</span></button>
+    </div>
+    <div id="sRes" class="sov-res"></div>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" class="fx" aria-hidden="true"></div>
 <script src="data.js?v=11"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

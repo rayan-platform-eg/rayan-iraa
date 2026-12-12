@@ -1306,7 +1306,7 @@ const VIDEOS=[
  ['zwUYdUHLDko','تعليم حروف: أ - ج - د - ي','قناة الهيئة العامة لتعليم الكبار'],
  ['tZ5clBWeVFM','تعليم حروف: س - ح - ر - ب','قناة الهيئة العامة لتعليم الكبار'],
  ['Tu2BCC8JtXY','تعليم حروف: خ - ط - ك','قناة الهيئة العامة لتعليم الكبار'],
- ['N0U-2V7S44g','ال الشمسية و ال القمرية','قناة الهيئة العامة لتعليم الكبار'],
+ ['N0U-2V7S44g','اللام الشمسية واللام القمرية','قناة الهيئة العامة لتعليم الكبار'],
  ['_4rE3NSOrv8','درس ورقة الميلاد','قناة الهيئة العامة لتعليم الكبار'],
  ['Ec-TaUlqsXw','درس أسرة كامل','قناة الهيئة العامة لتعليم الكبار'],
  ['Y-CwuPEcdT0','درس حق العلاج','قناة الهيئة العامة لتعليم الكبار'],
@@ -1461,6 +1461,137 @@ function openExt(url,title){
   ov.style.display='flex';
   try{ history.pushState({iqra:1,ovl:1},''); }catch(e){}
 }
+
+/* ================= البحث ================= */
+function normAr(x){
+  return String(x||'')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/[^\w\u0600-\u06FF ]+/g,' ')
+    .replace(/\s+/g,' ').trim().toLowerCase();
+}
+var SEARCH_IDX=null, SEARCH_HITS=[];
+function addS(o){ o.n=normAr(o.t+' '+(o.sub||'')); return o; }
+function searchIndex(){
+  if(SEARCH_IDX) return SEARCH_IDX;
+  var out=[];
+  [['الرئيسية','الصفحه الرئيسيه','#/home','🏠'],
+   ['درس النهاردة','خطة اليوم','#/today','▶️'],
+   ['تقدّمي','الاحصائيات وارقامي','#/progress','📊'],
+   ['الأوسمة','الاوسمه والانجازات','#/badges','🏅'],
+   ['وسامي','الوسام النهائي','#/cert','🎖️'],
+   ['الاختبار الشامل','اختبار نهائي كبير','#/finaltest','✅'],
+   ['امتحانات تجريبية','نماذج امتحان زي ورقة الهيئة','#/practice','📝'],
+   ['امتحان الحكومة','هيئة تعليم الكبار والمستندات','#/exam','🏛️'],
+   ['كتب','منهج وكتب القراءة','#/books','📚'],
+   ['فيديوهات','دروس فيديو','#/videos','🎬'],
+   ['عن المنصة','المنهج ولمين المنصة','#/about','ℹ️'],
+   ['اللغة العربية','الحروف والحركات والمدود','#/ar','✍️'],
+   ['الحساب','الارقام والجمع والطرح','#/math','🔢'],
+   ['التشخيص','اختبار تحديد المستوى','#/diag','🧭']
+  ].forEach(function(x){ out.push(addS({t:x[0],sub:x[1],h:x[2],em:x[3]})); });
+
+  STAGES.forEach(function(st){ out.push(addS({t:st.label, sub:'مرحلة في اللغة العربية', h:'#/stage/'+st.id, img:st.ico})); });
+  ['sunmoon','hamza','tamarbuta','dictation','fluency'].forEach(function(k){
+    var b=D[k]; if(!b) return;
+    out.push(addS({t:b.label||k, sub:'تدريب زيادة', h:'#/stage/'+k, img:'ico-'+k+'.svg'}));
+  });
+  D.math.forEach(function(m){ out.push(addS({t:m.label, sub:'مرحلة في الحساب', h:'#/math/'+m.id, em:'🔢'})); });
+  D.letters.forEach(function(L,i){
+    out.push(addS({t:'حرف '+L.name, sub:'صوته في كلمة: '+L.word, h:'#/letter/'+i, ch:L.g}));
+  });
+  D.words.forEach(function(w){ out.push(addS({t:w.w, sub:'كلمة', h:'#/words', ch:w.w.charAt(0)})); });
+  (D.dictation.items||[]).forEach(function(it){ out.push(addS({t:it.word, sub:'كلمة في الإملاء', h:'#/stage/dictation', ch:it.word.charAt(0)})); });
+  D.papers.forEach(function(pp){ out.push(addS({t:pp.title, sub:'نموذج امتحان', h:'#/paper/'+pp.id, em:'📝'})); });
+  BOOKS.forEach(function(b){ out.push(addS({t:b.t, sub:'كتاب — '+b.a, ext:b.open, extTitle:b.title, em:'📚'})); });
+  VIDEOS.forEach(function(v){ out.push(addS({t:v[1], sub:'فيديو — '+v[2], vid:v[0], em:'🎬'})); });
+  BADGE_STAGES.forEach(function(bs){ out.push(addS({t:bs.label, sub:'وسام', h:'#/badges', em:'🏅'})); });
+  out.push(addS({t:UI.math, sub:'وسام', h:'#/badges', em:'🏅'}));
+  out.push(addS({t:'وسام محو الأمية', sub:'وسام', h:'#/badges', em:'🏅'}));
+  SEARCH_IDX=out;
+  return out;
+}
+function searchRow(e,i){
+  var ic = e.img ? '<img src="icons/'+e.img+'" alt="">' : (e.ch ? '<span>'+e.ch+'</span>' : (e.em||'•'));
+  return '<button class="sr" data-i="'+i+'"><span class="sr-ico">'+ic+'</span>'+
+         '<span class="sr-tx"><span class="sr-t">'+e.t+'</span><span class="sr-s">'+(e.sub||'')+'</span></span></button>';
+}
+function runSearch(q){
+  var res=$('#sRes'); if(!res) return;
+  var nq=normAr(q);
+  if(!nq){ res.innerHTML='<div class="sr-none">اكتب كلمة، أو دوس الميكروفون واتكلم</div>'; SEARCH_HITS=[]; return; }
+  var all=searchIndex(), hits=[];
+  for(var i=0;i<all.length;i++){ if(all[i].n.indexOf(nq)>=0) hits.push(all[i]); }
+  hits.sort(function(a,b){
+    var ai=a.n.indexOf(nq), bi=b.n.indexOf(nq);
+    if(ai!==bi) return ai-bi;
+    return a.t.length-b.t.length;
+  });
+  hits=hits.slice(0,24);
+  SEARCH_HITS=hits;
+  if(!hits.length){ res.innerHTML='<div class="sr-none">مفيش حاجة بالاسم ده</div>'; return; }
+  res.innerHTML=hits.map(searchRow).join('');
+  res.querySelectorAll('.sr').forEach(function(b){
+    b.addEventListener('click',function(){ openHit(SEARCH_HITS[+b.getAttribute('data-i')]); });
+  });
+}
+function openHit(e){
+  if(!e) return;
+  if(e.vid){ openVideoBox(e.vid, e.t); return; }
+  closeSearch();
+  if(e.ext){ openExt(e.ext, e.extTitle||e.t); return; }
+  if(e.h){ go(e.h); }
+}
+function openVideoBox(id,title){
+  closeSearch();
+  var w=el('<div class="sov"><div class="sov-box"><div class="sov-top">'+
+    '<h3 style="flex:1;margin:0;font-size:20px">'+(title||'')+'</h3>'+
+    '<button class="ico-btn" id="vx" aria-label="اقفل"><span aria-hidden="true">✕</span></button></div>'+
+    '<div class="vid-wrap"><iframe src="https://www.youtube.com/embed/'+id+'?rel=0&playsinline=1&autoplay=1" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div></div>');
+  document.body.appendChild(w);
+  w.querySelector('#vx').addEventListener('click',function(){ w.remove(); });
+  w.addEventListener('click',function(ev){ if(ev.target===w) w.remove(); });
+}
+var MIC=null;
+function startMic(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var mic=$('#sMic');
+  if(!SR){ toast('الصوت مش متاح — اكتب بالكيبورد'); say('الصوت مش متاح'); return; }
+  if(MIC){ try{ MIC.stop(); }catch(e){} MIC=null; mic.classList.remove('on'); return; }
+  var r=new SR(); r.lang='ar-EG'; r.interimResults=false; r.maxAlternatives=1;
+  MIC=r; mic.classList.add('on');
+  r.onresult=function(ev){
+    var t=(ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript)||'';
+    if(t){ $('#sInput').value=t; runSearch(t); }
+  };
+  r.onerror=function(){ toast('مسعتش — جرّب تاني أو اكتب'); };
+  r.onend=function(){ mic.classList.remove('on'); MIC=null; };
+  try{ r.start(); }catch(e){ mic.classList.remove('on'); MIC=null; }
+}
+function openSearch(){
+  var ov=$('#search'); if(!ov) return;
+  ov.hidden=false;
+  var inp=$('#sInput');
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} },60);
+  runSearch(inp.value||'');
+}
+function closeSearch(){
+  var ov=$('#search'); if(!ov) return;
+  ov.hidden=true;
+  if(MIC){ try{ MIC.stop(); }catch(e){} MIC=null; }
+  var mic=$('#sMic'); if(mic) mic.classList.remove('on');
+}
+$('#bSearch').addEventListener('click',openSearch);
+$('#sClose').addEventListener('click',closeSearch);
+$('#sMic').addEventListener('click',startMic);
+$('#sInput').addEventListener('input',function(){ runSearch(this.value); });
+$('#sInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){ e.preventDefault(); if(SEARCH_HITS[0]) openHit(SEARCH_HITS[0]); }
+  if(e.key==='Escape'){ closeSearch(); }
+});
+$('#search').addEventListener('click',function(e){ if(e.target===this) closeSearch(); });
+window.addEventListener('hashchange',function(){ if(!$('#search').hidden) closeSearch(); });
+
 document.addEventListener('click',function(e){
   const a=e.target && e.target.closest ? e.target.closest('[data-ext]') : null;
   if(!a) return;
