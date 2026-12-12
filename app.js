@@ -34,8 +34,8 @@ const STAGES = [
 })();
 const KEY='iqra_progress_v1';
 let P = load();
-function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||def(); }catch(e){ return def(); } }
-function def(){ return {letters:{},drills:{},board:{},badges:{},testPassed:false,name:''}; }
+function load(){ try{ var o=JSON.parse(localStorage.getItem(KEY))||def(); var d=def(); for(var k in d){ if(!(k in o)) o[k]=d[k]; } return o; }catch(e){ return def(); } }
+function def(){ return {letters:{},drills:{},board:{},badges:{},testPassed:false,name:'',level:0,day:1,days:[],stats:{total:0,correct:0},stages:{},stageTests:{},diagScore:0}; }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} }
 function stageDone(id){
   if(id==='letters') return Object.keys(P.letters).length>=D.letters.length;
@@ -162,34 +162,436 @@ function render(){
   window.scrollTo(0,0);
 }
 
-routes.home = function(){
-  setIns(UI.ins_sections);
-  function dots(done,total){
-    let h='<span class="sect-prog">';
-    for(let i=0;i<total;i++) h+='<i class="'+(i<done?'on':'')+'"></i>';
-    return h+'</span>';
+/* ================= المسار اليومي ================= */
+function num(n){ return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+const STAGE_ORDER = ['letters','shapes','harakat','madd','sukun','tanween','shadda','link',
+                     'sunmoon','hamza','tamarbuta','reading','dictation','fluency'];
+const STAGE_LABEL = {};
+STAGE_LABEL.letters = UI.letters; STAGE_LABEL.shapes = UI.shapes; STAGE_LABEL.harakat = UI.harakat;
+STAGE_LABEL.madd = UI.madd; STAGE_LABEL.sukun = UI.sukun; STAGE_LABEL.tanween = UI.tanween;
+STAGE_LABEL.shadda = UI.shadda; STAGE_LABEL.link = UI.link; STAGE_LABEL.reading = UI.reading;
+STAGE_LABEL.sunmoon = D.sunmoon.label; STAGE_LABEL.hamza = D.hamza.label;
+STAGE_LABEL.tamarbuta = D.tamarbuta.label; STAGE_LABEL.dictation = D.dictation.label;
+STAGE_LABEL.fluency = D.fluency.label;
+D.math.forEach(function(s){ STAGE_LABEL[s.id] = s.label; });
+
+const VIDEO_OF = {
+  letters:'4OzVbgjjIAg', shapes:'zwUYdUHLDko', harakat:'m-UhTzTacLA', madd:'f8t17-ewaHs',
+  sukun:'z6jVWdMoZp8', tanween:'wW5yO_wKSjA', shadda:'wW5yO_wKSjA', link:'Tu2BCC8JtXY',
+  sunmoon:'N0U-2V7S44g', reading:'gHci9IrTfn4', fluency:'_4rE3NSOrv8',
+  m_num:'Wxjx74BJXOg', m_count:'tZ5clBWeVFM', m_add:'Ec-TaUlqsXw'
+};
+
+function pickOthers(arr, key, n, exclude){
+  var out=[], tries=0;
+  while(out.length<n && tries<80){
+    tries++;
+    var x=arr[Math.floor(Math.random()*arr.length)][key];
+    if(x!==exclude && out.indexOf(x)<0) out.push(x);
   }
-  const arDone = STAGES.filter(s=>stageDone(s.id)).length;
-  const mDone = D.math.filter(s=>(P.drills[s.id]||0)>=s.items.length).length;
-  const sec = '<a class="sect s-ar" href="#/ar" data-say="'+UI.ar+'">'+
-      icon('ico-arabic.svg','sect-ico')+'<span class="sect-lbl">'+UI.ar+'</span>'+dots(arDone,STAGES.length)+'</a>'+
-    '<a class="sect s-math" href="#/math" data-say="'+UI.math+'">'+
-      icon('ico-math.svg','sect-ico')+'<span class="sect-lbl">'+UI.math+'</span>'+dots(mDone,D.math.length)+'</a>';
-  const extra = [
-    [UI.exam, 'ico-exam.svg', '#/exam'],
+  return out;
+}
+function letterItem(L){
+  var opts=[L.g];
+  while(opts.length<4){
+    var c=D.letters[Math.floor(Math.random()*D.letters.length)].g;
+    if(opts.indexOf(c)<0) opts.push(c);
+  }
+  return {stage:'letters', kind:'text', say:L.name, q:'<div class="q-letter">؟</div>', opts:opts, a:0};
+}
+function buildArabicStream(){
+  var out=[];
+  D.letters.forEach(function(L){ out.push(letterItem(L)); });
+  D.shapes.forEach(function(s){
+    var L=D.letters[s.li];
+    out.push({stage:'shapes', kind:'text', say:s.q, q:'<div class="q-letter">'+L.g+'</div>', opts:s.opts.slice(), a:s.a});
+  });
+  ['harakat','madd','sukun','tanween','shadda'].forEach(function(k){
+    D[k].forEach(function(it){
+      out.push({stage:k, kind:'text', say:it.q, q:'<div class="q-big">'+it.q+'</div>', opts:it.opts.slice(), a:it.a});
+    });
+  });
+  D.link.items.forEach(function(it){
+    out.push({stage:'link', kind:'text', say:it.say, q:it.q, opts:it.opts.slice(), a:it.a});
+  });
+  ['sunmoon','hamza','tamarbuta'].forEach(function(k){
+    D[k].items.forEach(function(it){
+      out.push({stage:k, kind:'text', say:it.say, q:it.q, opts:it.opts.slice(), a:it.a});
+    });
+  });
+  D.words.forEach(function(w){
+    var opts=[w.w].concat(pickOthers(D.words, 'w', 2, w.w));
+    out.push({stage:'reading', kind:'wordpick', say:'دوس على الكلمة الصح', icon:w.icon, opts:opts, a:0});
+  });
+  D.sentences.forEach(function(s){
+    var opts=[s.icon].concat(pickOthers(D.sentences, 'icon', 2, s.icon));
+    out.push({stage:'reading', kind:'pic', say:s.s, q:'<div class="q-say">🔊</div>', opts:opts, a:0});
+  });
+  D.dictation.items.forEach(function(it){
+    out.push({stage:'dictation', kind:'build', say:it.say, word:it.word});
+  });
+  D.fluency.items.forEach(function(it){
+    out.push({stage:'fluency', kind:'pic', say:it.say, q:it.q, opts:it.opts.slice(), a:it.a});
+  });
+  return out;
+}
+function buildMathStream(){
+  var out=[];
+  D.math.forEach(function(st){
+    st.items.forEach(function(it){
+      out.push({stage:st.id, kind:'text', say:it.say, q:it.q, opts:it.opts.slice(), a:it.a});
+    });
+  });
+  return out;
+}
+function chunk(arr, size){
+  var out=[];
+  for(var i=0;i<arr.length;i+=size) out.push(arr.slice(i,i+size));
+  return out;
+}
+const PLAN = (function(){
+  var ar=buildArabicStream(), math=buildMathStream();
+  var arDays=chunk(ar, Math.ceil(ar.length/23));
+  var mathDays=chunk(math, Math.ceil(math.length/7));
+  var days=[], ai=0, mi=0;
+  for(var d=1; d<=30; d++){
+    var isMath = (d%4===0);
+    var items = isMath ? (mathDays[mi++]||[]) : (arDays[ai++]||[]);
+    if(!items.length) items = isMath ? (arDays[ai++]||[]) : (mathDays[mi++]||[]);
+    if(!items.length) break;
+    var quiz = items.slice(Math.max(0, items.length-5));
+    var practice = items.slice(0, Math.max(0, items.length-5));
+    days.push({n:d, stage:items[0].stage, practice:practice, quiz:quiz, review:[], video:null, test:null});
+  }
+  // آخر يوم لكل مرحلة = يوم اختبارها
+  var lastOf={};
+  days.forEach(function(day){ lastOf[day.stage]=day.n; });
+  days.forEach(function(day){
+    if(lastOf[day.stage]===day.n && STAGE_ORDER.indexOf(day.stage)>=0) day.test=day.stage;
+    if(STAGE_ORDER.indexOf(day.stage)===0 && !VIDEO_OF[day.stage]) day.video=null;
+  });
+  days.forEach(function(day,i){
+    if(i>0){
+      var prev=days[i-1].practice.concat(days[i-1].quiz);
+      day.review=[];
+      for(var k=0;k<5 && prev.length;k++){
+        day.review.push(prev[Math.floor(Math.random()*prev.length)]);
+      }
+    }
+  });
+  return days;
+})();
+const TOTAL_DAYS = PLAN.length;
+window.IQRA_PLAN = PLAN;
+function dayOf(n){ return PLAN[n-1]||PLAN[PLAN.length-1]; }
+function stageVideo(stage){
+  var id=VIDEO_OF[stage];
+  if(!id) return null;
+  var v=VIDEOS.filter(function(x){ return x[0]===id; })[0];
+  return v||null;
+}
+/* ---------- التشخيص ---------- */
+function diagItems(){
+  var items=[];
+  shuffle(D.letters).slice(0,3).forEach(function(L){ items.push(letterItem(L)); });
+  shuffle(D.shapes).slice(0,2).forEach(function(s){
+    var L=D.letters[s.li];
+    items.push({stage:'shapes', kind:'text', say:s.q, q:'<div class="q-letter">'+L.g+'</div>', opts:s.opts.slice(), a:s.a});
+  });
+  shuffle(D.harakat).slice(0,2).forEach(function(it){
+    items.push({stage:'harakat', kind:'text', say:it.q, q:'<div class="q-big">'+it.q+'</div>', opts:it.opts.slice(), a:it.a});
+  });
+  shuffle(D.words).slice(0,2).forEach(function(w){
+    items.push({stage:'reading', kind:'wordpick', say:'دوس على الكلمة الصح', icon:w.icon,
+                opts:[w.w].concat(pickOthers(D.words,'w',2,w.w)), a:0});
+  });
+  var s=shuffle(D.sentences)[0];
+  items.push({stage:'reading', kind:'pic', say:s.s, q:'<div class="q-say">🔊</div>',
+              opts:[s.icon].concat(pickOthers(D.sentences,'icon',2,s.icon)), a:0});
+  shuffle(D.math[5].items).slice(0,1).forEach(function(it){
+    items.push({stage:'m_add', kind:'text', say:it.say, q:it.q, opts:it.opts.slice(), a:it.a});
+  });
+  shuffle(D.math[0].items).slice(0,1).forEach(function(it){
+    items.push({stage:'m_num', kind:'text', say:it.say, q:it.q, opts:it.opts.slice(), a:it.a});
+  });
+  return items;
+}
+function levelFromScore(score, total){
+  var p = total? score/total : 0;
+  if(p>=0.92) return 5;
+  if(p>=0.75) return 4;
+  if(p>=0.5) return 3;
+  if(p>=0.25) return 2;
+  return 1;
+}
+const LEVEL_STAGES = {
+  1:['letters'], 2:['shapes'], 3:['madd','sukun','tanween','shadda'],
+  4:['link','sunmoon','hamza','tamarbuta'], 5:['reading','dictation','fluency']
+};
+function startDayForLevel(level){
+  var want = LEVEL_STAGES[level]||LEVEL_STAGES[1];
+  for(var i=0;i<PLAN.length;i++){
+    if(want.indexOf(PLAN[i].stage)>=0) return PLAN[i].n;
+  }
+  for(var j=0;j<PLAN.length;j++){
+    if(STAGE_ORDER.indexOf(PLAN[j].stage)>=0 && STAGE_ORDER.indexOf(PLAN[j].stage)>=STAGE_ORDER.indexOf(want[0])) return PLAN[j].n;
+  }
+  return 1;
+}
+/* ---------- رندر خطوة ---------- */
+function stepShell(title, idx, total){
+  view.innerHTML='';
+  view.appendChild(el('<div>'+
+    '<div class="dbar"><span class="dday">'+title+'</span><span class="dprog">'+num(idx)+' / '+num(total)+'</span></div>'+
+    '<div class="score-bar"><i style="width:'+Math.round(idx/Math.max(1,total)*100)+'%"></i></div>'+
+    '<div class="row" style="margin:0 0 8px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button>'+
+    '<a class="btn" href="#/home">🏠 '+UI.home+'</a></div>'+
+    '<div id="stepBody"></div></div>'));
+  return view.querySelector('#stepBody');
+}
+function renderStep(it, title, idx, total, onDone){
+  window.IQRA_CURRENT = it;
+  var body=stepShell(title, idx, total);
+  var answered=false;
+  function ok(){ if(answered) return; answered=true; chime('ok'); celebrate(UI.praise); setTimeout(onDone, 850); }
+  function bad(btn){ chime('bad'); say(UI.wrong); btn.classList.add('bad','shake'); setTimeout(function(){btn.classList.remove('bad','shake');},700); }
+  if(it.kind==='card'){
+    var v=it.video;
+    body.appendChild(el('<div class="card lesson-card">'+
+      '<h3 class="lc-title">'+it.title+'</h3>'+
+      '<div class="lc-say">'+it.q+'</div>'+
+      (v?'<div class="vid-wrap"><iframe src="https://www.youtube.com/embed/'+v[0]+'?rel=0&playsinline=1" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>'+
+          '<p class="vc">'+v[2]+'</p>':'')+
+      '<div class="row"><button class="btn primary" id="bGo">'+UI.next+' ➜</button></div></div>'));
+    body.querySelector('#bGo').addEventListener('click', ok);
+    say(it.say);
+    return;
+  }
+  if(it.kind==='build'){
+    var letters=it.word.split('');
+    var pool=shuffle(letters.concat(distractors(it.word)));
+    var built='';
+    body.appendChild(el('<div><div class="q-say">✍️</div>'+
+      '<div id="built" class="built"></div><div class="row" id="pool"></div></div>'));
+    var builtEl=body.querySelector('#built'), poolEl=body.querySelector('#pool');
+    pool.forEach(function(ch){
+      var b=el('<button class="btn">'+ch+'</button>');
+      b.addEventListener('click',function(){
+        say(ch); built+=ch; builtEl.textContent=built;
+        if(built===it.word){ ok(); }
+        else if(built.length>=it.word.length){ chime('bad'); say(UI.wrong); setTimeout(function(){ built=''; builtEl.textContent=''; },700); }
+      });
+      poolEl.appendChild(b);
+    });
+    setTimeout(function(){ say(it.say); },150);
+    return;
+  }
+  var opts = it.opts.slice();
+  var correct = opts[it.a];
+  var order = shuffle(opts);
+  var head = it.q || '<div class="q-say">🔊</div>';
+  if(it.kind==='wordpick'){
+    head = '<div class="word-card"><span class="w-ico">'+twemoji(it.icon)+'</span><span class="w-txt">؟</span></div>';
+  }
+  body.appendChild(el('<div><div class="math-card">'+head+'</div><div class="opt-grid" id="opts"></div></div>'));
+  var grid=body.querySelector('#opts');
+  order.forEach(function(o){
+    var label = (it.kind==='pic') ? twemoji(o) : o;
+    var b=el('<button class="opt'+(it.kind==='pic'?' pic':'')+(String(o).charAt(0)==='<'?' grp-opt':'')+'">'+label+'</button>');
+    b.addEventListener('click',function(){
+      if(o===correct){ b.classList.add('ok'); ok(); }
+      else bad(b);
+    });
+    grid.appendChild(b);
+  });
+  setTimeout(function(){ say(it.say); },150);
+}
+/* ---------- شاشة اليوم ---------- */
+let TODAY=null;
+routes.today=function(){
+  var d=dayOf(P.day||1);
+  if(!d){ go('#/home'); return; }
+  if(!TODAY || TODAY.n!==d.n){
+    var steps=[];
+    d.review.forEach(function(it){ steps.push({it:it, phase:'review'}); });
+    var v=stageVideo(d.stage);
+    var card={kind:'card', title:STAGE_LABEL[d.stage]||'', say:UI.ins_home,
+              q:'<div class="lc-emoji">'+(v?'🎬':'📖')+'</div>', video:v};
+    steps.push({it:card, phase:'learn'});
+    d.practice.forEach(function(it){ steps.push({it:it, phase:'practice'}); });
+    d.quiz.forEach(function(it){ steps.push({it:it, phase:'quiz'}); });
+    TODAY={n:d.n, steps:steps, i:0, correct:0, total:0, day:d};
+  }
+  runToday();
+};
+function runToday(){
+  if(TODAY.i>=TODAY.steps.length){ finishToday(); return; }
+  var st=TODAY.steps[TODAY.i];
+  var label = st.phase==='review' ? 'مراجعة' : (st.phase==='learn' ? 'درس النهاردة' : (st.phase==='quiz' ? 'اختبار قصير' : 'تمرين'));
+  renderStep(st.it, 'اليوم '+num(TODAY.n)+' — '+label, TODAY.i+1, TODAY.steps.length, function(){
+    if(st.it.kind!=='card'){
+      TODAY.total++;
+      TODAY.correct += 1;
+      P.stats.total = (P.stats.total||0)+1;
+      P.stats.correct = (P.stats.correct||0)+1;
+      var sg = st.it.stage||'other';
+      P.stages[sg] = P.stages[sg]||{t:0,c:0};
+      P.stages[sg].t++; P.stages[sg].c++;
+      save();
+    }
+    TODAY.i++;
+    runToday();
+  });
+}
+function finishToday(){
+  var d=TODAY.day;
+  P.days = P.days||[];
+  if(P.days.indexOf(d.n)<0) P.days.push(d.n);
+  P.day = Math.min((P.day||1)+1, TOTAL_DAYS);
+  save(); grantBadges();
+  view.innerHTML='';
+  var acc = P.stats.total? Math.round(P.stats.correct/P.stats.total*100) : 0;
+  view.appendChild(el('<div class="card done-card">'+
+    '<div class="done-emoji">🎉</div>'+
+    '<h2 class="title" style="justify-content:center">خلصت يوم '+num(d.n)+'</h2>'+
+    '<div class="numrow">'+
+      '<div class="numbox"><b>'+num(TODAY.correct)+'</b><span>إجابة صح</span></div>'+
+      '<div class="numbox"><b>'+num(acc)+'٪</b><span>نسبة الدقة</span></div>'+
+      '<div class="numbox"><b>'+num(P.days.length)+'</b><span>أيام خلصتها</span></div>'+
+    '</div>'+
+    '<div class="row">'+(d.test?'<a class="btn primary" href="#/test/'+d.test+'">🎯 اختبار '+STAGE_LABEL[d.test]+'</a>':'')+
+    '<a class="btn primary" href="#/home">🏠 '+UI.home+'</a></div></div>'));
+  chime('clap'); say(UI.praise);
+  TODAY=null;
+}
+/* ---------- اختبار مرحلة ---------- */
+routes.test=function(p){
+  var stage=p[0];
+  var bank=[];
+  if(stage==='letters'){ D.letters.forEach(function(L){ bank.push(letterItem(L)); }); }
+  else if(stage==='shapes'){ D.shapes.forEach(function(s){ var L=D.letters[s.li];
+      bank.push({stage:'shapes',kind:'text',say:s.q,q:'<div class="q-letter">'+L.g+'</div>',opts:s.opts.slice(),a:s.a}); }); }
+  else if(stage==='reading'){
+    D.words.forEach(function(w){ bank.push({stage:'reading',kind:'wordpick',say:'دوس على الكلمة الصح',icon:w.icon,opts:[w.w].concat(pickOthers(D.words,'w',2,w.w)),a:0}); });
+    D.sentences.forEach(function(s){ bank.push({stage:'reading',kind:'pic',say:s.s,q:'<div class="q-say">🔊</div>',opts:[s.icon].concat(pickOthers(D.sentences,'icon',2,s.icon)),a:0}); });
+  }
+  else if(D[stage] && D[stage].items){
+    D[stage].items.forEach(function(it){ bank.push({stage:stage,kind:'text',say:it.say||it.q,q:it.q,opts:(it.opts||[]).slice(),a:it.a||0}); });
+  }
+  else if(D[stage]){
+    D[stage].forEach(function(it){ bank.push({stage:stage,kind:'text',say:it.q,q:'<div class="q-big">'+it.q+'</div>',opts:it.opts.slice(),a:it.a}); });
+  }
+  if(!bank.length){ go('#/home'); return; }
+  var items=shuffle(bank).slice(0,10);
+  var i=0, score=0;
+  function step(){
+    if(i>=items.length){
+      var pass = score>=7;
+      P.stageTests = P.stageTests||{};
+      if(pass) P.stageTests[stage]=true;
+      save(); grantBadges();
+      view.innerHTML='';
+      view.appendChild(el('<div class="card done-card"><div class="done-emoji">'+(pass?'🏅':'💪')+'</div>'+
+        '<h2 class="title" style="justify-content:center">'+(pass?'نجحت في اختبار '+STAGE_LABEL[stage]:'قربت خالص')+'</h2>'+
+        '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
+        '<div class="row"><a class="btn primary" href="#/home">🏠 '+UI.home+'</a>'+
+        (pass?'':'<a class="btn" href="#/test/'+stage+'">🔁 '+UI.retry+'</a>')+'</div></div>'));
+      chime(pass?'clap':'bad'); say(pass?UI.praise:UI.wrong);
+      return;
+    }
+    var it=items[i];
+    renderStep(it, 'اختبار '+STAGE_LABEL[stage], i+1, items.length, function(){ score++; i++; step(); });
+  }
+  step();
+};
+/* ---------- صفحة التقدّم ---------- */
+routes.progress=function(){
+  setIns(UI.ins_progress);
+  var total=P.stats.total||0, correct=P.stats.correct||0;
+  var acc= total? Math.round(correct/total*100):0;
+  var days=(P.days||[]).length;
+  var lettersDone = 0;
+  D.letters.forEach(function(L){ if(P.letters[L.id]) lettersDone++; });
+  var stagesDone=0, stagesTotal=STAGE_ORDER.length+D.math.length;
+  STAGE_ORDER.forEach(function(s){ if(P.stageTests && P.stageTests[s]) stagesDone++; });
+  D.math.forEach(function(s){ if(P.stageTests && P.stageTests[s.id]) stagesDone++; });
+  var rows=[
+    [num(days), 'يوم خلصته من '+num(TOTAL_DAYS)],
+    [num(correct), 'إجابة صح من '+num(total)],
+    [num(acc)+'٪', 'نسبة الدقة'],
+    [num(lettersDone)+' / ٢٨', 'حروف اتعلمتها'],
+    [num(stagesDone)+' / '+num(stagesTotal), 'اختبارات مراحل نجحت فيها']
+  ];
+  var h='<h2 class="title">'+icon('ico-test.svg','t-ico')+' '+UI.progress+'</h2><div class="nums">';
+  rows.forEach(function(r){ h+='<div class="numline"><b>'+r[0]+'</b><span>'+r[1]+'</span></div>'; });
+  h+='</div><div class="row"><a class="btn" href="#/home">🏠 '+UI.home+'</a></div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  say(UI.ins_progress);
+};
+/* ---------- التشخيص ---------- */
+routes.diag=function(){
+  setIns(UI.ins_diag);
+  var items=diagItems();
+  var i=0, score=0;
+  function step(){
+    if(i>=items.length){
+      var level=levelFromScore(score, items.length);
+      P.level=level; P.day=startDayForLevel(level); P.diagScore=score; save();
+      view.innerHTML='';
+      view.appendChild(el('<div class="card done-card"><div class="done-emoji">🧭</div>'+
+        '<h2 class="title" style="justify-content:center">مستواك: '+num(level)+'</h2>'+
+        '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
+        '<p class="sub" style="text-align:center">هتبدأ من يوم '+num(P.day)+' في المسار</p>'+
+        '<div class="row"><a class="btn primary" href="#/today">▶️ ابدأ درس النهاردة</a></div></div>'));
+      say('مستواك '+['','واحد','اتنين','تلاتة','أربعة','خمسة'][level]+'. هتبدأ من يوم '+P.day);
+      return;
+    }
+    var it=items[i];
+    renderStep(it, 'التشخيص', i+1, items.length, function(){ score++; i++; step(); });
+  }
+  step();
+};
+
+routes.home = function(){
+  setIns(UI.ins_home);
+  var day=P.day||1, d=dayOf(day);
+  var done=(P.days||[]).length;
+  var acc=P.stats.total? Math.round(P.stats.correct/P.stats.total*100):0;
+  var dots='';
+  for(var k=1;k<=TOTAL_DAYS;k++) dots+='<i class="'+(k<=done?'on':'')+'"></i>';
+  var todayCard = P.level
+    ? '<a class="today-card" href="#/today" data-say="درس النهاردة">'+
+        '<span class="tc-top"><span class="tc-day">اليوم '+num(day)+' من '+num(TOTAL_DAYS)+'</span>'+
+        '<span class="tc-play">▶️</span></span>'+
+        '<span class="tc-lbl">درس النهاردة</span>'+
+        '<span class="tc-stage">'+(STAGE_LABEL[d.stage]||'')+'</span></a>'
+    : '<a class="today-card" href="#/diag" data-say="يلا نعرف مستواك">'+
+        '<span class="tc-top"><span class="tc-day">أول خطوة</span><span class="tc-play">🧭</span></span>'+
+        '<span class="tc-lbl">يلا نعرف مستواك</span>'+
+        '<span class="tc-stage">١٢ سؤال سريع بالصوت</span></a>';
+  var nums = '<div class="numrow">'+
+      '<div class="numbox"><b>'+num(done)+'</b><span>يوم خلصته</span></div>'+
+      '<div class="numbox"><b>'+num(P.stats.correct||0)+'</b><span>إجابة صح</span></div>'+
+      '<div class="numbox"><b>'+num(acc)+'٪</b><span>دقة</span></div></div>';
+  var extra = [
     [UI.practice, 'ico-practice.svg', '#/practice'],
+    [UI.exam, 'ico-exam.svg', '#/exam'],
     [UI.finaltest, 'ico-test.svg', '#/finaltest'],
+    [UI.progress, 'ico-progress.svg', '#/progress'],
     [UI.badges, 'ico-badges.svg', '#/badges'],
     [UI.cert, 'ico-cert.svg', '#/cert'],
-    [UI.videos, 'ico-videos.svg', '#/videos'],
     [UI.books, 'ico-books.svg', '#/books'],
     [UI.about, 'ico-about.svg', '#/about']
-  ].map(x=>'<a class="tile" href="'+x[2]+'" data-say="'+x[0]+'">'+icon(x[1],'t-ico')+'<span class="t-lbl">'+x[0]+'</span></a>').join('');
-  view.appendChild(el('<div><div class="sect-row">'+sec+'</div>'+
-    '<h3 class="title" style="font-size:26px;margin-top:18px">'+UI.exam+'</h3>'+
-    '<div class="grid">'+extra+'</div></div>'));
+  ].map(function(x){ return '<a class="tile" href="'+x[2]+'" data-say="'+x[0]+'">'+icon(x[1],'t-ico')+'<span class="t-lbl">'+x[0]+'</span></a>'; }).join('');
+  view.appendChild(el('<div>'+todayCard+
+    '<div class="daydots">'+dots+'</div>'+nums+
+    '<div class="sect-row" style="margin-top:14px">'+
+      '<a class="sect s-ar" href="#/ar" data-say="'+UI.ar+'">'+icon('ico-arabic.svg','sect-ico')+'<span class="sect-lbl">'+UI.ar+'</span></a>'+
+      '<a class="sect s-math" href="#/math" data-say="'+UI.math+'">'+icon('ico-math.svg','sect-ico')+'<span class="sect-lbl">'+UI.math+'</span></a>'+
+    '</div>'+
+    '<div class="grid" style="margin-top:14px">'+extra+'</div></div>'));
   bindSay();
-  say(UI.ins_sections);
+  say(UI.ins_home);
 };
 routes.ar = function(){
   setIns(UI.ins_home);
@@ -726,37 +1128,32 @@ routes.paper=function(p){
 };
 routes.finaltest=function(){
   setIns(UI.ins_finaltest);
-  const items=[];
-  shuffle(D.letters).slice(0,3).forEach(l=>{
-    const opts=[l.g]; while(opts.length<4){ const c=D.letters[Math.floor(Math.random()*D.letters.length)].g; if(!opts.includes(c)) opts.push(c); }
-    items.push({say:l.name, opts:shuffle(opts), ans:l.g, kind:'text'});
+  var ar=buildArabicStream(), math=buildMathStream();
+  var items=[], byStage={};
+  ar.forEach(function(it){ (byStage[it.stage]=byStage[it.stage]||[]).push(it); });
+  ['letters','shapes','harakat','madd','sukun','tanween','shadda','link','sunmoon','hamza','tamarbuta','reading','dictation','fluency'].forEach(function(st){
+    var pool=shuffle(byStage[st]||[]);
+    var take=(st==='letters'||st==='shapes'||st==='reading')?4:2;
+    pool.slice(0,take).forEach(function(it){ items.push(it); });
   });
-  shuffle(D.harakat).slice(0,2).forEach(h=>items.push({say:h.q,opts:shuffle(h.opts),ans:h.opts[h.a],kind:'text'}));
-  shuffle(D.words).slice(0,2).forEach(w=>{
-    const others=shuffle(D.words.filter(x=>x.w!==w.w)).slice(0,2).map(x=>x.w);
-    items.push({say:w.w,opts:shuffle([w.w].concat(others)),ans:w.w,kind:'text'});
-  });
-  const s=shuffle(D.sentences)[0];
-  items.push({say:s.s,opts:shuffle([s.icon].concat(shuffle(D.sentences.filter(x=>x.s!==s.s)).slice(0,2).map(x=>x.icon))),ans:s.icon,kind:'pic'});
-  let i=0, scoreN=0;
+  shuffle(math).slice(0,10).forEach(function(it){ items.push(it); });
+  items=shuffle(items).slice(0,40);
+  var i=0, score=0;
   function step(){
     if(i>=items.length){
-      const pass = scoreN>=8;
+      var pass = score>=32;
       P.testPassed = pass || P.testPassed; save();
-      if(pass){ P.badges.literacy=true; save(); }
       view.innerHTML='';
-      view.appendChild(el('<div><h2 class="title">'+UI.score+'</h2><div class="card" style="text-align:center">'+
-        '<div style="font-size:64px;font-weight:800">'+scoreN+' / '+items.length+'</div>'+
-        '<h3>'+(pass?'🎉 '+UI.test_pass:UI.test_fail)+'</h3>'+
-        '<div class="row">'+(pass?'<a class="btn amber" href="#/cert">🏅 '+UI.cert+'</a>':'<button class="btn primary" id="again">'+UI.retry+'</button>')+
-        '<a class="btn" href="#/exam">'+UI.exam+'</a></div></div></div>'));
-      if(pass){ celebrate(UI.test_pass); }
-      else { chime('bad'); say(UI.test_fail); const a=view.querySelector('#again'); if(a) a.addEventListener('click',()=>{i=0;scoreN=0;step();}); }
+      view.appendChild(el('<div class="card done-card"><div class="done-emoji">'+(pass?'🏅':'💪')+'</div>'+
+        '<h2 class="title" style="justify-content:center">'+(pass?'نجحت في الاختبار الشامل':'قربت خالص')+'</h2>'+
+        '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
+        '<div class="row"><a class="btn primary" href="#/cert">🏅 '+UI.cert+'</a>'+
+        '<a class="btn" href="#/finaltest">🔁 '+UI.retry+'</a></div></div>'));
+      chime(pass?'clap':'bad'); say(pass?UI.test_pass:UI.test_fail);
       return;
     }
-    const it=items[i];
-    renderQuiz({sayText:it.say, options:it.opts, answer:it.ans, type:it.kind,
-      onPass:()=>{ scoreN++; }, next:()=>{ i++; step(); }});
+    var it=items[i];
+    renderStep(it, 'الاختبار الشامل', i+1, items.length, function(){ score++; i++; step(); });
   }
   step();
 };
