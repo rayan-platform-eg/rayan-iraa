@@ -329,6 +329,17 @@ const PLAN = (function(){
   });
   return days;
 })();
+// تمرين سحب وإفلات + توصيل موزّعين على المسار (يوم من كل ٣ أيام)
+(function(){
+  var spots=[3,6,9,12,15,18,21,24,27];
+  spots.forEach(function(dn,i){
+    var day=PLAN[dn-1]; if(!day) return;
+    var bank=(i%2===0)?(D.drag&&D.drag.items):(D.match&&D.match.items);
+    if(!bank||!bank.length) return;
+    var it=JSON.parse(JSON.stringify(bank[Math.floor(i/2)%bank.length]));
+    day.practice.push(it);
+  });
+})();
 const TOTAL_DAYS = PLAN.length;
 window.IQRA_PLAN = PLAN;
 function dayOf(n){ return PLAN[n-1]||PLAN[PLAN.length-1]; }
@@ -419,7 +430,7 @@ function renderStep(it, title, idx, total, onDone){
     var letters=it.word.split('');
     var pool=shuffle(letters.concat(distractors(it.word)));
     var built='';
-    body.appendChild(el('<div><div class="q-say">✍️</div>'+
+    body.appendChild(el('<div>'+
       '<div id="built" class="built"></div><div class="row" id="pool"></div></div>'));
     var builtEl=body.querySelector('#built'), poolEl=body.querySelector('#pool');
     pool.forEach(function(ch){
@@ -430,6 +441,104 @@ function renderStep(it, title, idx, total, onDone){
         else if(built.length>=it.word.length){ chime('bad'); say(UI.wrong); setTimeout(function(){ built=''; builtEl.textContent=''; },700); }
       });
       poolEl.appendChild(b);
+    });
+    setTimeout(function(){ say(it.say); },150);
+    return;
+  }
+  if(it.kind==='drag'){
+    var parts=it.parts||String(it.word).split('');
+    body.appendChild(el('<div><p class="sub" style="text-align:center;margin:0 0 6px">اسحب الحروف وركّب الكلمة</p>'+
+      '<div class="d-card"><div class="d-slots" id="slots"></div><div class="d-pool" id="dp"></div></div></div>'));
+    var slotsEl=body.querySelector('#slots'), poolEl=body.querySelector('#dp');
+    parts.forEach(function(ch,i){ slotsEl.appendChild(el('<div class="d-slot" data-i="'+i+'"></div>')); });
+    var dragEl=null, dragOff={x:0,y:0};
+    shuffle(parts.map(function(ch){ return ch; })).forEach(function(ch){
+      var b=el('<button class="d-tile">'+ch+'</button>');
+      b.dataset.ch=ch;
+      poolEl.appendChild(b);
+      b.addEventListener('pointerdown',function(e){
+        if(b.dataset.used) return;
+        var r=b.getBoundingClientRect();
+        dragOff={x:e.clientX-r.left, y:e.clientY-r.top};
+        dragEl=el('<div class="d-float">'+ch+'</div>');
+        dragEl.style.width=r.width+'px'; dragEl.style.height=r.height+'px';
+        dragEl.style.left=(e.clientX-dragOff.x)+'px'; dragEl.style.top=(e.clientY-dragOff.y)+'px';
+        document.body.appendChild(dragEl);
+        try{ b.setPointerCapture(e.pointerId); }catch(err){}
+        b.style.opacity='.35';
+        say(ch);
+      });
+      b.addEventListener('pointermove',function(e){
+        if(!dragEl) return;
+        dragEl.style.left=(e.clientX-dragOff.x)+'px'; dragEl.style.top=(e.clientY-dragOff.y)+'px';
+      });
+      b.addEventListener('pointerup',function(e){
+        if(!dragEl) return;
+        dragEl.remove(); dragEl=null; b.style.opacity='';
+        var under=document.elementFromPoint(e.clientX,e.clientY);
+        var slot=under&&under.closest?under.closest('.d-slot'):null;
+        if(slot) place(slot,b);
+      });
+      b.addEventListener('pointercancel',function(){ if(dragEl){ dragEl.remove(); dragEl=null; } b.style.opacity=''; });
+      b.addEventListener('click',function(){
+        if(b.dataset.used) return;
+        var empty=Array.prototype.slice.call(slotsEl.children).filter(function(x){ return !x.dataset.filled; })[0];
+        if(empty) place(empty,b);
+      });
+    });
+    function place(slot,b){
+      var i=+slot.getAttribute('data-i');
+      if(slot.dataset.filled) return;
+      if(b.dataset.ch===parts[i]){
+        slot.textContent=b.dataset.ch; slot.dataset.filled='1'; slot.classList.add('on');
+        b.dataset.used='1'; b.style.visibility='hidden';
+        chime('ok');
+        var done=Array.prototype.every.call(slotsEl.children,function(x){ return x.dataset.filled; });
+        if(done) ok();
+      } else { bad(slot); }
+    }
+    setTimeout(function(){ say(it.say); },150);
+    return;
+  }
+  if(it.kind==='match'){
+    var pairs=it.pairs.slice();
+    body.appendChild(el('<div><p class="sub" style="text-align:center;margin:0 0 6px">وصّل كل حرف بكلمته</p>'+
+      '<div class="d-card"><div class="m-wrap" id="mw"><svg class="m-lines" id="ml"></svg>'+
+      '<div class="m-col" id="mcR"></div><div class="m-col" id="mcL"></div></div></div></div>'));
+    var mw=body.querySelector('#mw'), svg=body.querySelector('#ml');
+    var colR=body.querySelector('#mcR'), colL=body.querySelector('#mcL');
+    var sel=null, left=0;
+    shuffle(pairs.map(function(p){ return p[0]; })).forEach(function(ch){
+      var b=el('<button class="m-item">'+ch+'</button>');
+      b.dataset.ch=ch;
+      b.addEventListener('click',function(){
+        if(b.classList.contains('done')) return;
+        Array.prototype.forEach.call(colR.children,function(x){ x.classList.remove('sel'); });
+        b.classList.add('sel'); sel=b; say(ch);
+      });
+      colR.appendChild(b);
+    });
+    shuffle(pairs.map(function(p){ return p[1]; })).forEach(function(w){
+      var b=el('<button class="m-item">'+w+'</button>');
+      b.dataset.w=w;
+      b.addEventListener('click',function(){
+        if(b.classList.contains('done')) return;
+        if(!sel){ say('دوس على الحرف الأول'); return; }
+        var pair=pairs.filter(function(p){ return p[0]===sel.dataset.ch; })[0];
+        if(pair && pair[1]===w){
+          var a=sel.getBoundingClientRect(), c=b.getBoundingClientRect(), m=mw.getBoundingClientRect();
+          var x1=a.left-m.left-2, y1=a.top-m.top+a.height/2;
+          var x2=c.right-m.left+2, y2=c.top-m.top+c.height/2;
+          var ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+          ln.setAttribute('x1',x1); ln.setAttribute('y1',y1); ln.setAttribute('x2',x2); ln.setAttribute('y2',y2);
+          ln.setAttribute('stroke','#1F6B3A'); ln.setAttribute('stroke-width','7'); ln.setAttribute('stroke-linecap','round');
+          svg.appendChild(ln);
+          sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done');
+          sel=null; left++; chime('ok'); say(w);
+          if(left===pairs.length) ok();
+        } else { bad(b); }
+      });
+      colL.appendChild(b);
     });
     setTimeout(function(){ say(it.say); },150);
     return;
@@ -681,7 +790,7 @@ routes.ar = function(){
       '<span class="t-badge">'+(done?'⭐':'')+'</span>'+
       icon(s.ico,'t-ico')+'<span class="t-lbl">'+s.label+'</span></a>';
   }).join('');
-  var EXTRA=['sunmoon','hamza','tamarbuta','dictation','fluency'];
+  var EXTRA=['sunmoon','hamza','tamarbuta','dictation','fluency','drag','match'];
   var extraTiles=EXTRA.map(function(k){
     var b=D[k]||{}; var done=(P.drills[k]||0)>=(b.items||[]).length && (b.items||[]).length>0;
     return '<a class="tile s-extra" href="#/stage/'+k+'" data-say="'+(b.label||k)+'">'+
@@ -915,6 +1024,10 @@ function drillScreen(id){
       return;
     }
     const it=items[idx];
+    if(it.kind==='drag'||it.kind==='match'){
+      renderStep(it, s.label, idx+1, items.length, function(){ idx++; step(); });
+      return;
+    }
     if(it.word && !it.opts){
       renderStep({kind:'build', say:it.say, word:it.word, stage:id}, s.label, idx+1, items.length,
         function(){ idx++; step(); });
