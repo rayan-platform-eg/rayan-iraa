@@ -1,14 +1,32 @@
 :root{
-  --paper:#FDF3E0; --card:#FFFCF5; --ink:#23150F; --ink-2:#5A4638;
-  --olive:#1E4D3D; --olive-2:#2E6B54; --amber:#B36A00; --amber-2:#E9A200;
-  --teal:#0F6E6E; --brick:#A33A2A; --plum:#6B2E5A; --blue:#1B4F7A;
-  --ok:#1E6B3A; --gold:#A8720A; --hdr:#5C1B2B; --hdr-fg:#FFF3DC; --btn:#5C1B2B; --btn-fg:#FFF3DC;
+  /* سبيكة «اقرأ» — نهاري */
+  --eq-bg:#F6F4EF; --eq-surface:#FFFFFF; --eq-surface-alt:#EDE8DE; --eq-primary:#0B6B57;
+  --eq-primary-pressed:#095546; --eq-primary-tint:#DCEFE8; --eq-on-primary:#FFFFFF;
+  --eq-text:#1B2430; --eq-text-secondary:#4E5A6A; --eq-success:#1E6B34; --eq-success-tint:#DFF0E3;
+  --eq-on-success:#FFFFFF; --eq-warning:#8A5300; --eq-warning-tint:#FBEFD5;
+  --eq-error:#A32B21; --eq-error-tint:#FBE4E1; --eq-border:#D8D2C6; --eq-border-strong:#847F72;
+  --eq-disabled-bg:#E4E0D7; --eq-disabled-text:#6A665C;
+  --eq-shadow-sm:0 1px 2px rgba(27,36,48,.06); --eq-shadow-md:0 2px 8px rgba(27,36,48,.08);
+  /* ربط المتغيرات القديمة بالبالِتة الجديدة */
+  --paper:var(--eq-bg); --card:var(--eq-surface); --ink:var(--eq-text); --ink-2:var(--eq-text-secondary);
+  --olive:var(--eq-primary); --olive-2:var(--eq-primary); --amber:var(--eq-warning); --amber-2:var(--eq-warning);
+  --teal:var(--eq-primary); --brick:var(--eq-error); --plum:var(--eq-primary); --blue:var(--eq-primary);
+  --ok:var(--eq-success); --gold:var(--eq-warning);
+  --hdr:var(--eq-primary); --hdr-fg:var(--eq-on-primary); --btn:var(--eq-primary); --btn-fg:var(--eq-on-primary);
 }
 html.dark{
-  --paper:#22221F; --card:#2C2C29; --ink:#F6F1E6; --ink-2:#CDC5B4;
-  --olive:#8FD3AE; --olive-2:#A5E0C0; --amber:#FFC663; --amber-2:#FFD27F;
-  --teal:#6FDCDC; --brick:#F09B82; --plum:#DDA0CB; --blue:#93C4F0; --ok:#7BD6A2;
-  --gold:#E8B75E; --hdr:#4A1522; --hdr-fg:#FFF3DC; --btn:#8A3346; --btn-fg:#FFF6E8;
+  --eq-bg:#12161B; --eq-surface:#1C222A; --eq-surface-alt:#242B34; --eq-primary:#5FD3B4;
+  --eq-primary-pressed:#4FC1A4; --eq-primary-tint:#12352C; --eq-on-primary:#0A1F1A;
+  --eq-text:#F1EEE8; --eq-text-secondary:#C2CAD4; --eq-success:#7BD98F; --eq-success-tint:#12301C;
+  --eq-on-success:#06210F; --eq-warning:#F2C06B; --eq-warning-tint:#33260C;
+  --eq-error:#FF9A90; --eq-error-tint:#3A1512; --eq-border:#38424E; --eq-border-strong:#6A7484;
+  --eq-disabled-bg:#2A323C; --eq-disabled-text:#949EAC;
+  --eq-shadow-sm:0 1px 2px rgba(0,0,0,.4); --eq-shadow-md:0 2px 8px rgba(0,0,0,.45);
+  --paper:var(--eq-bg); --card:var(--eq-surface); --ink:var(--eq-text); --ink-2:var(--eq-text-secondary);
+  --olive:var(--eq-primary); --olive-2:var(--eq-primary); --amber:var(--eq-warning); --amber-2:var(--eq-warning);
+  --teal:var(--eq-primary); --brick:var(--eq-error); --plum:var(--eq-primary); --blue:var(--eq-primary);
+  --ok:var(--eq-success); --gold:var(--eq-warning);
+  --hdr:var(--eq-primary); --hdr-fg:var(--eq-on-primary); --btn:var(--eq-primary); --btn-fg:var(--eq-on-primary);
 }
 html.dark .card,html.dark .tile,html.dark .lcard{border-color:var(--ink)}
 html.dark .tile{background:var(--card)}
@@ -19,7 +37,7 @@ html.dark .vid,html.dark .card{background:var(--card)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{background:var(--paper);color:var(--ink);
-  font-family:"Cairo","Tajawal","Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
   font-size:20px;line-height:1.5;-webkit-text-size-adjust:100%;padding-bottom:24px}
 h1,h2,h3{margin:0 0 8px;line-height:1.25}
 a{color:inherit}
