@@ -467,9 +467,11 @@ function finishToday(){
   save(); grantBadges();
   view.innerHTML='';
   var acc = P.stats.total? Math.round(P.stats.correct/P.stats.total*100) : 0;
+  var lastDay = d.n>=TOTAL_DAYS;
   view.appendChild(el('<div class="card done-card">'+
-    '<div class="done-emoji">🎉</div>'+
-    '<h2 class="title" style="justify-content:center">خلصت يوم '+num(d.n)+'</h2>'+
+    '<div class="done-emoji">'+(lastDay?'🏆':'🎉')+'</div>'+
+    '<h2 class="title" style="justify-content:center">'+(lastDay?'خلصت الـ'+num(TOTAL_DAYS)+' يوم!':'خلصت يوم '+num(d.n))+'</h2>'+
+    (lastDay?'<p class="lc-say" style="text-align:center">بقيت تعرف تقرا وتكتب، وفاضل الاختبار الشامل بس</p>':'')+
     '<div class="numrow">'+
       '<div class="numbox"><b>'+num(TODAY.correct)+'</b><span>إجابة صح</span></div>'+
       '<div class="numbox"><b>'+num(acc)+'٪</b><span>نسبة الدقة</span></div>'+
@@ -478,8 +480,10 @@ function finishToday(){
     '<div class="row">'+(d.tests||[]).map(function(st){
         return '<a class="btn primary" href="#/test/'+st+'">🎯 اختبار '+STAGE_LABEL[st]+'</a>';
       }).join('')+
+    (lastDay?'<a class="btn amber" href="#/finaltest">🏅 '+UI.finaltest+'</a>':'')+
     '<a class="btn primary" href="#/home">🏠 '+UI.home+'</a></div></div>'));
-  chime('clap'); say(UI.praise);
+  chime('clap');
+  if(lastDay && AUDIO['خلصت الـ٣٠ يوم']) say('خلصت الـ٣٠ يوم'); else say(UI.praise);
   TODAY=null;
 }
 /* ---------- اختبار مرحلة ---------- */
@@ -572,7 +576,7 @@ routes.diag=function(){
         '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
         '<p class="sub" style="text-align:center">هتبدأ من يوم '+num(P.day)+' في المسار</p>'+
         '<div class="row"><a class="btn primary" href="#/today">▶️ ابدأ درس النهاردة</a></div></div>'));
-      say('مستواك '+['','واحد','اتنين','تلاتة','أربعة','خمسة'][level]+'. هتبدأ من يوم '+P.day);
+      say('خلصنا. جاهز نبدأ درس النهاردة؟');
       return;
     }
     var it=items[i];
@@ -807,7 +811,7 @@ routes.letter = function(p){
   bindSay();
   view.querySelector('#bDrill').addEventListener('click',()=>startLetterQuiz(i));
   setTimeout(()=>say(L.name),200);
-  setTimeout(()=>say(L.g+'َ'),900);
+  setTimeout(()=>say(L.word),900);
 };
 function startLetterQuiz(i){
   const L=D.letters[i];
