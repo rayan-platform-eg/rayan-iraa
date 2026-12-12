@@ -451,12 +451,19 @@ function startDayForLevel(level){
 /* ---------- رندر خطوة ---------- */
 function stepShell(title, idx, total){
   view.innerHTML='';
+  window.__stepIns=title;
   view.appendChild(el('<div>'+
     '<div class="dbar"><span class="dday">'+title+'</span><span class="dprog">'+num(idx)+' من '+num(total)+'</span></div>'+
     (idx>0?'<div class="score-bar"><i style="width:'+Math.round(idx/Math.max(1,total)*100)+'%"></i></div>':'')+
+    '<p class="quiz-ins" id="stepIns"></p>'+
     '<div class="row" style="margin:0 0 8px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button>'+
     '<a class="btn" href="#/home">🏠 '+UI.home+'</a></div>'+
     '<div id="stepBody"></div></div>'));
+  var insEl=view.querySelector('#stepIns');
+  if(insEl){
+    var key='ins_'+curDrillId;
+    insEl.textContent=(UI[key]&&UI[key]!==key)?UI[key]:'اسمع السؤال، وبعدين اختار الإجابة الصح';
+  }
   return view.querySelector('#stepBody');
 }
 function renderStep(it, title, idx, total, onDone){
