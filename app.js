@@ -659,7 +659,8 @@ routes.home = function(){
     [UI.badges, 'ico-badges.svg', '#/badges'],
     [UI.cert, 'ico-cert.svg', '#/cert'],
     [UI.books, 'ico-books.svg', '#/books'],
-    [UI.about, 'ico-about.svg', '#/about']
+    [UI.about, 'ico-about.svg', '#/about'],
+    ['لوح فاضي', 'ico-board.svg', '#/free']
   ].map(function(x){ return '<a class="tile" href="'+x[2]+'" data-say="'+x[0]+'">'+icon(x[1],'t-ico')+'<span class="t-lbl">'+x[0]+'</span></a>'; }).join('');
   view.appendChild(el('<div>'+todayCard+
     '<div class="daydots">'+dots+'</div>'+nums+
@@ -1122,6 +1123,100 @@ routes.board=function(p){
     setTimeout(()=>{ ig.clearRect(0,0,W,H); paint(); }, 2600);
   });
   setTimeout(()=>say('اكتب الحرف بإيدك فوق الشبح'),300);
+};
+// لوح فاضي: كتابة حرة بالإيد أو الماوس، بحفظ تلقائي وأصوات للحروف
+routes.free=function(){
+  setIns('اكتب أي حرف أو كلمة بإيدك');
+  var COLORS=['#14201C','#B3261E','#1B4B8F','#1F6B3A'];
+  var BG='#FFFFFF';
+  view.innerHTML='';
+  var letters=D.letters.map(function(L,i){
+    return '<button class="lbtn" data-i="'+i+'">'+L.g+'</button>';
+  }).join('');
+  var wrap=el('<div><h2 class="title">🖊️ لوح فاضي</h2>'+
+    '<p class="sub">اكتب أي حرف أو كلمة بإيدك</p>'+
+    '<div class="board-wrap"><canvas id="cv" width="512" height="560"></canvas></div>'+
+    '<div class="pen-row">'+COLORS.map(function(c,i){
+      return '<button class="pen'+(i===0?' on':'')+'" data-c="'+c+'" data-say="قلم" style="background:'+c+'"></button>';
+    }).join('')+'<button class="pen er" id="bEr" data-say="مساحة">⌫</button></div>'+
+    '<div class="board-tools">'+
+      '<button class="btn" id="bUndo">↩️ تراجع</button>'+
+      '<button class="btn" id="bClear">🧽 امسح الكل</button>'+
+      '<button class="btn primary" id="bHear">🔊 اسمع حرفك</button>'+
+    '</div>'+
+    '<div class="lstrip" id="strip" hidden>'+letters+'</div>'+
+    '<p class="muted" id="note" style="text-align:center">الرسم بيتحفظ لوحده</p></div>');
+  view.appendChild(wrap);
+  var cv=wrap.querySelector('#cv'), g=cv.getContext('2d');
+  var W=512,H=560;
+  var color=COLORS[0], erasing=false, drawing=false, last=null, cur=null;
+  var strokes=[]; try{ strokes=JSON.parse(localStorage.getItem('iqra_free_v1')||'[]')||[]; }catch(e){ strokes=[]; }
+  function bgFill(){ g.fillStyle=BG; g.fillRect(0,0,W,H); }
+  function drawStroke(st){
+    g.strokeStyle=st.c; g.fillStyle=st.c; g.lineWidth=st.w; g.lineCap='round'; g.lineJoin='round';
+    if(st.p.length===1){ g.beginPath(); g.arc(st.p[0][0],st.p[0][1],st.w/2,0,7); g.fill(); return; }
+    g.beginPath(); g.moveTo(st.p[0][0],st.p[0][1]);
+    for(var k=1;k<st.p.length;k++) g.lineTo(st.p[k][0],st.p[k][1]);
+    g.stroke();
+  }
+  function repaint(){ bgFill(); for(var i=0;i<strokes.length;i++) drawStroke(strokes[i]); }
+  function saveInk(){ try{ localStorage.setItem('iqra_free_v1', JSON.stringify(strokes.slice(-40))); }catch(e){} }
+  function pos(e){ var r=cv.getBoundingClientRect(); return [ (e.clientX-r.left)*(W/r.width), (e.clientY-r.top)*(H/r.height) ]; }
+  repaint();
+  cv.addEventListener('pointerdown',function(e){
+    cv.setPointerCapture(e.pointerId); drawing=true;
+    var p=pos(e); last=p;
+    cur={c: erasing?BG:color, w: erasing?46:14, p:[p]};
+    strokes.push(cur); drawStroke(cur);
+  });
+  cv.addEventListener('pointermove',function(e){
+    if(!drawing||!cur) return;
+    var p=pos(e);
+    cur.p.push(p);
+    g.strokeStyle=cur.c; g.fillStyle=cur.c; g.lineWidth=cur.w; g.lineCap='round'; g.lineJoin='round';
+    g.beginPath(); g.moveTo(last[0],last[1]); g.lineTo(p[0],p[1]); g.stroke();
+    last=p;
+  });
+  function endStroke(){ if(drawing){ drawing=false; cur=null; saveInk(); } }
+  cv.addEventListener('pointerup',endStroke);
+  cv.addEventListener('pointercancel',endStroke);
+  wrap.querySelectorAll('.pen[data-c]').forEach(function(b){
+    b.addEventListener('click',function(){
+      color=b.getAttribute('data-c'); erasing=false;
+      wrap.querySelectorAll('.pen').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+    });
+  });
+  wrap.querySelector('#bEr').addEventListener('click',function(){
+    erasing=true;
+    wrap.querySelectorAll('.pen').forEach(function(x){ x.classList.remove('on'); });
+    this.classList.add('on');
+  });
+  wrap.querySelector('#bUndo').addEventListener('click',function(){
+    if(!strokes.length){ say('تراجع'); return; }
+    strokes.pop(); repaint(); saveInk();
+  });
+  wrap.querySelector('#bClear').addEventListener('click',function(){
+    strokes=[]; repaint(); saveInk(); chime('ok'); say('امسح الكل');
+  });
+  var strip=wrap.querySelector('#strip');
+  wrap.querySelector('#bHear').addEventListener('click',function(){
+    strip.hidden=!strip.hidden;
+    if(!strip.hidden) say('دوس على الحرف اللي كتبته تسمع صوته');
+  });
+  strip.querySelectorAll('.lbtn').forEach(function(b){
+    b.addEventListener('click',function(){
+      var L=D.letters[+b.getAttribute('data-i')];
+      say(L.name);
+      var n=wrap.querySelector('#note');
+      n.textContent='كتبت حرف '+L.g+' — ده صوته';
+      n.style.fontSize='28px'; n.style.fontWeight='900'; n.style.color='#14201C';
+    });
+  });
+  setTimeout(function(){
+    if(strokes.length) say('رسمك رجع تاني');
+    else say('اكتب أي حرف أو كلمة بإيدك');
+  },300);
 };
 routes.exam=function(){
   setIns(UI.ins_exam);
