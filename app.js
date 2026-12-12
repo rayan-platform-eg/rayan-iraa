@@ -821,24 +821,35 @@ function makeCert(name){
   say(UI.cert_ready);
 }
 const VIDEOS=[
- ['Wxjx74BJXOg','تعليم حرفي: ت - م'],['m-UhTzTacLA','تعليم حروف: ت - خ - ر - ص'],
- ['f8t17-ewaHs','تعليم حروف: ع - ل - هـ'],['zwUYdUHLDko','تعليم حروف: أ - ج - د - ي'],
- ['tZ5clBWeVFM','تعليم حروف: س - ح - ر - ب'],['Tu2BCC8JtXY','تعليم حروف: خ - ط - ك'],
- ['N0U-2V7S44g','ال الشمسية و ال القمرية'],['_4rE3NSOrv8','درس ورقة الميلاد'],
- ['Ec-TaUlqsXw','درس أسرة كامل'],['Y-CwuPEcdT0','درس حق العلاج'],
- ['tjiI6wFbMYk','درس عقد الزواج'],['TbWbwxVaxwU','درس نهر النيل'],['VvZFrsWI32Q','درس تعالوا ننتخب']
+ ['Wxjx74BJXOg','تعليم حرفي: ت - م','قناة الهيئة العامة لتعليم الكبار'],
+ ['m-UhTzTacLA','تعليم حروف: ت - خ - ر - ص','قناة الهيئة العامة لتعليم الكبار'],
+ ['f8t17-ewaHs','تعليم حروف: ع - ل - هـ','قناة الهيئة العامة لتعليم الكبار'],
+ ['zwUYdUHLDko','تعليم حروف: أ - ج - د - ي','قناة الهيئة العامة لتعليم الكبار'],
+ ['tZ5clBWeVFM','تعليم حروف: س - ح - ر - ب','قناة الهيئة العامة لتعليم الكبار'],
+ ['Tu2BCC8JtXY','تعليم حروف: خ - ط - ك','قناة الهيئة العامة لتعليم الكبار'],
+ ['N0U-2V7S44g','ال الشمسية و ال القمرية','قناة الهيئة العامة لتعليم الكبار'],
+ ['_4rE3NSOrv8','درس ورقة الميلاد','قناة الهيئة العامة لتعليم الكبار'],
+ ['Ec-TaUlqsXw','درس أسرة كامل','قناة الهيئة العامة لتعليم الكبار'],
+ ['Y-CwuPEcdT0','درس حق العلاج','قناة الهيئة العامة لتعليم الكبار'],
+ ['tjiI6wFbMYk','درس عقد الزواج','قناة الهيئة العامة لتعليم الكبار'],
+ ['TbWbwxVaxwU','درس نهر النيل','قناة الهيئة العامة لتعليم الكبار'],
+ ['VvZFrsWI32Q','درس تعالوا ننتخب','قناة الهيئة العامة لتعليم الكبار'],
+ ['4OzVbgjjIAg','دورة نور البيان — الحلقة الأولى: حروف الهجاء','مركز الفرقان — د/ محمود الرفاعي'],
+ ['z6jVWdMoZp8','تدريب على السكون — نور البيان صفحة ٤٣','طليق اللغة العربية'],
+ ['gHci9IrTfn4','قراءة كلمة من خمسة حروف','بسيوني عياد لتعليم القراءة والكتابة'],
+ ['wW5yO_wKSjA','درس الشدة والتنوين','أكاديمية بابا أحمد للتأسيس']
 ];
 routes.videos=function(){
   setIns(UI.ins_videos);
   let h='<h2 class="title">'+icon('ico-videos.svg','t-ico')+' '+UI.videos+'</h2>'+
-    '<p class="sub">قناة وحدة التطوير التكنولوجي بهيئة تعليم الكبار — دروس رسمية لدارسي محو الأمية.</p>'+
+    '<p class="sub">دروس فيديو لدارسي محو الأمية: فيديوهات الهيئة العامة لتعليم الكبار، ودروس مختارة من قنوات تعليم القراءة والكتابة.</p>'+
     '<div id="player" style="display:none;margin-bottom:12px"><div style="position:relative;padding-top:56.25%;border:4px solid #14201C;border-radius:16px;overflow:hidden;background:#000">'+
     '<iframe id="frame" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>'+
     '<div class="list">';
   VIDEOS.forEach(function(v,i){
     h+='<button class="card vid" data-i="'+i+'" style="width:100%;text-align:right;background:var(--card)">'+
       '<img src="https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg" alt="" loading="lazy">'+
-      '<div><div class="vt">'+v[1]+'</div><div class="vc">قناة الهيئة الرسمية</div></div></button>';
+      '<div><div class="vt">'+v[1]+'</div><div class="vc">'+(v[2]||'')+'</div></div></button>';
   });
   h+='</div>';
   view.appendChild(el('<div>'+h+'</div>'));
