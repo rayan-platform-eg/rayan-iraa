@@ -748,7 +748,7 @@ function applyTheme(t){
   document.documentElement.classList.toggle('dark',dark);
   const b=$('#bTheme');
   if(b){ b.innerHTML='<span aria-hidden="true">'+(dark?'☀️':'🌙')+'</span>'; b.setAttribute('aria-label',dark?UI.theme_day:UI.theme_night); }
-  const m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',dark?'#0E1512':'#1E4D3D');
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',dark?'#3A121C':'#5C1B2B');
 }
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY)||'light'; }catch(e){ return 'light'; } }
 applyTheme(getTheme());

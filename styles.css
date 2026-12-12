@@ -1,14 +1,14 @@
 :root{
-  --paper:#FBF6EC; --card:#FFFFFF; --ink:#14201C; --ink-2:#3B4A44;
+  --paper:#FDF3E0; --card:#FFFCF5; --ink:#23150F; --ink-2:#5A4638;
   --olive:#1E4D3D; --olive-2:#2E6B54; --amber:#B36A00; --amber-2:#E9A200;
   --teal:#0F6E6E; --brick:#A33A2A; --plum:#6B2E5A; --blue:#1B4F7A;
-  --ok:#1E6B3A; --hdr:#1E4D3D; --hdr-fg:#FBF6EC;
+  --ok:#1E6B3A; --hdr:#5C1B2B; --hdr-fg:#FFF3DC; --btn:#5C1B2B; --btn-fg:#FFF3DC;
 }
 html.dark{
-  --paper:#141B18; --card:#1F2A25; --ink:#F3EFE3; --ink-2:#C4BEAF;
-  --olive:#5FAF8B; --olive-2:#7FC9A8; --amber:#F0B44C; --amber-2:#F4C463;
-  --teal:#57C9C9; --brick:#E39179; --plum:#C88FB6; --blue:#83B6E0; --ok:#68C68E;
-  --hdr:#0E1512; --hdr-fg:#F3EFE3;
+  --paper:#1B1013; --card:#2A181D; --ink:#F7EEDD; --ink-2:#D3BFB4;
+  --olive:#7FC2A0; --olive-2:#8FD0B0; --amber:#F2B65A; --amber-2:#F5C877;
+  --teal:#63CBCB; --brick:#E79279; --plum:#CE95BC; --blue:#8CB9E2; --ok:#6FCB95;
+  --hdr:#3A121C; --hdr-fg:#F7EEDD; --btn:#7E2A3A; --btn-fg:#FFF3DC;
 }
 html.dark .brand-logo{background:#FBF6EC}
 html.dark .lcard.done{background:#1B3A2A}
@@ -81,10 +81,10 @@ button{font-family:inherit}
 .opt.bad{border-color:var(--brick);background:#FBE9E6;color:var(--brick)}
 .opt.pic svg,.opt.pic img{width:76px;height:76px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:14px}
-.btn{min-height:64px;padding:10px 22px;border-radius:16px;border:4px solid var(--ink);background:var(--card);
+.btn{min-height:64px;padding:10px 22px;border-radius:16px;border:4px solid var(--hdr);background:var(--card);color:var(--hdr);
   font-size:24px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
-.btn.primary{background:var(--olive);color:var(--paper);border-color:var(--olive)}
-.btn.amber{background:var(--amber-2);border-color:var(--ink)}
+.btn.primary{background:var(--btn);color:var(--btn-fg);border-color:var(--btn)}
+.btn.amber{background:var(--amber-2);border-color:var(--hdr);color:#23150F}
 .btn:active{transform:scale(.97)}
 .stars{display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap}
 .star{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink);background:var(--card)}
