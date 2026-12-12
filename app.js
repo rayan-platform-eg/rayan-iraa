@@ -667,8 +667,17 @@ routes.ar = function(){
       '<span class="t-badge">'+(done?'⭐':'')+'</span>'+
       icon(s.ico,'t-ico')+'<span class="t-lbl">'+s.label+'</span></a>';
   }).join('');
+  var EXTRA=['sunmoon','hamza','tamarbuta','dictation','fluency'];
+  var extraTiles=EXTRA.map(function(k){
+    var b=D[k]||{}; var done=(P.drills[k]||0)>=(b.items||[]).length && (b.items||[]).length>0;
+    return '<a class="tile s-extra" href="#/stage/'+k+'" data-say="'+(b.label||k)+'">'+
+      '<span class="t-badge">'+(done?'⭐':'')+'</span>'+
+      icon('ico-'+k+'.svg','t-ico')+'<span class="t-lbl">'+(b.label||k)+'</span></a>';
+  }).join('');
   view.appendChild(el('<div><h2 class="title">'+icon('ico-arabic.svg','t-ico')+' '+UI.ar+'</h2>'+
     '<div class="grid">'+tiles+'</div>'+
+    '<h2 class="title" style="margin-top:16px">زيادة تدريب</h2>'+
+    '<div class="grid">'+extraTiles+'</div>'+
     '<div class="row"><a class="btn" href="#/home">← '+UI.home+'</a></div></div>'));
   bindSay();
   say(UI.ins_home);
@@ -875,8 +884,11 @@ function renderQuiz(cfg){
   setTimeout(()=>say(cfg.sayText),150);
 }
 function drillScreen(id){
-  const items=D[id]; const s=STAGES.find(x=>x.id===id);
-  setIns(s.ins);
+  const bank=D[id];
+  const items = Array.isArray(bank) ? bank : ((bank&&bank.items)||[]);
+  const s = STAGES.find(x=>x.id===id) || {label:(bank&&bank.label)||id, ins:UI['ins_'+id]||UI.ins_drill};
+  if(!items.length){ go('#/ar'); return; }
+  setIns(s.ins||UI.ins_drill);
   let idx=0;
   function step(){
     if(idx>=items.length){
@@ -889,6 +901,11 @@ function drillScreen(id){
       return;
     }
     const it=items[idx];
+    if(it.word && !it.opts){
+      renderStep({kind:'build', say:it.say, word:it.word, stage:id}, s.label, idx+1, items.length,
+        function(){ idx++; step(); });
+      return;
+    }
     renderQuiz({sayText:it.q, options:shuffle(it.opts), answer:it.opts[it.a], type:'text',
       next:()=>{ idx++; step(); }});
     const bar=el('<div class="score-bar"><i style="width:'+Math.round(idx/items.length*100)+'%"></i></div>');

@@ -55,6 +55,7 @@ button{font-family:inherit}
 .tile.s-harakat{border-color:var(--amber)} .tile.s-harakat .t-lbl{color:var(--amber)}
 .tile.s-madd{border-color:var(--teal)} .tile.s-madd .t-lbl{color:var(--teal)}
 .tile.s-sukun{border-color:var(--blue)} .tile.s-sukun .t-lbl{color:var(--blue)}
+.tile.s-extra{border-color:var(--ink-2)} .tile.s-extra .t-lbl{color:var(--ink)}
 .tile.s-tanween{border-color:var(--plum)} .tile.s-tanween .t-lbl{color:var(--plum)}
 .tile.s-shadda{border-color:var(--brick)} .tile.s-shadda .t-lbl{color:var(--brick)}
 .tile.s-reading{border-color:var(--olive-2)} .tile.s-reading .t-lbl{color:var(--olive-2)}
