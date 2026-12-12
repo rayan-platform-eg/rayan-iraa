@@ -75,7 +75,8 @@ let curAudio=null, sayT=0;
 function stopVoice(){
   // صوت واحد بس في أي لحظة: نوقف أي تشغيل سابق (ملف أو نطق الجهاز)
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
-  if(curAudio){ try{ curAudio.pause(); }catch(e){} }
+  if(curAudio){ try{ curAudio.pause(); curAudio.currentTime=0; }catch(e){} }
+  curAudio=null;
 }
 function say(text, opts){
   opts=opts||{};
@@ -110,9 +111,18 @@ function sayThen(first, second, gap){
   say(first);
   var mine=curAudio;
   if(mine){
-    var done=function(){ try{ mine.removeEventListener('ended',done); }catch(e){} if(curAudio===mine) setTimeout(function(){ say(second); }, gap||180); };
+    var spoken=false;
+    var done=function(){ if(spoken) return; spoken=true;
+      try{ mine.removeEventListener('ended',done); }catch(e){}
+      setTimeout(function(){ say(second); }, gap||180); };
     mine.addEventListener('ended', done);
-    setTimeout(function(){ try{ mine.removeEventListener('ended',done); }catch(e){} }, 8000);
+    // المهلة مربوطه بمدة الملف الحقيقية + هامش، مش رقم ثابت
+    var wait=function(){
+      var d=(isFinite(mine.duration)&&mine.duration>0)? mine.duration*1000 : 6000;
+      setTimeout(function(){ try{ mine.removeEventListener('ended',done); }catch(e){} done(); }, d+900);
+    };
+    if(isFinite(mine.duration)&&mine.duration>0) wait();
+    else mine.addEventListener('loadedmetadata', wait, {once:true});
   } else {
     setTimeout(function(){ say(second); }, 1600);
   }
@@ -148,7 +158,7 @@ function twemoji(cp,cls){ return '<img class="'+(cls||'')+'" src="icons/'+cp+'.s
 function toast(msg,ms){ const t=$('#toast'); t.innerHTML='<div class="t-in">'+msg+'</div>'; t.classList.add('show');
   clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms||1600); }
 function celebrate(text){
-  chime('clap'); setTimeout(()=>say(text), 250);
+  chime('clap'); setTimeout(()=>say(text), 1150);
   const f=$('#fx');
   let h='<div class="pop">🎉</div>';
   const em=['⭐','✨','🌟','🎊'];
@@ -1126,7 +1136,7 @@ routes.passage=function(pp){
         '<h3 class="title" style="justify-content:center">خلصت القصة</h3>'+
         '<div class="row"><button class="btn primary" id="bNextP">القصة اللي بعدها ➜</button>'+
         '<a class="btn" href="#/passages">كل القصص</a></div></div>'));
-      chime('clap'); say(UI.praise);
+      chime('clap'); setTimeout(function(){ say(UI.praise); }, 1150);
       var nb=box.querySelector('#bNextP');
       if(i+1<D.passages.length) nb.addEventListener('click',function(){ go('#/passage/'+(i+1)); });
       else nb.remove();
@@ -1624,7 +1634,7 @@ routes.imla=function(){
       '<p style="text-align:center">'+num(stars)+' من '+num(session.length)+' كلمات صح</p>'+
       '<div class="row"><button class="btn primary" id="bAgain">جرّب ٥ كلمات تانيين</button>'+
       '<a class="btn" href="#/free">اللوح الفاضي</a></div></div>'));
-    chime('clap'); say('خلصت الإملاء');
+    chime('clap'); setTimeout(function(){ say('خلصت الإملاء'); }, 1150);
     var ag=after.querySelector('#bAgain');
     if(ag) ag.addEventListener('click',function(){ go('#/imla'); });
   }
@@ -1952,7 +1962,7 @@ routes.about=function(){
       offBar.style.width='100%';
       try{ localStorage.setItem('iqra_offline_v1','1'); }catch(e){}
       offNote.textContent='خلص التحميل ('+num(m.total)+' ملف'+(m.failed?(' — '+num(m.failed)+' فشل'):'')+'). المنصة تشتغل من غير نت ✓';
-      bOff.disabled=false; bOff.textContent='🔄 حدّث التحميل'; chime('clap'); say('خلص التحميل، المنصة تشتغل من غير نت');
+      bOff.disabled=false; bOff.textContent='🔄 حدّث التحميل'; chime('clap'); setTimeout(function(){ say('خلص التحميل، المنصة تشتغل من غير نت'); }, 1150);
     }
   });
   say(UI.ins_about);
