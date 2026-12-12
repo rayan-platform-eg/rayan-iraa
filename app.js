@@ -117,12 +117,21 @@ function toast(msg,ms){ const t=$('#toast'); t.innerHTML='<div class="t-in">'+ms
   clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms||1600); }
 function celebrate(text){
   chime('clap'); setTimeout(()=>say(text), 250);
-  const f=$('#fx'); f.innerHTML='<div class="pop">🎉</div>'; setTimeout(()=>f.innerHTML='',800);
+  const f=$('#fx');
+  let h='<div class="pop">🎉</div>';
+  const em=['⭐','✨','🌟','🎊'];
+  for(let i=0;i<7;i++){
+    h+='<span class="spark" style="left:'+(8+Math.random()*80)+'%;bottom:12%;animation-delay:'+(i*40)+'ms">'+em[i%em.length]+'</span>';
+  }
+  f.innerHTML=h; setTimeout(()=>f.innerHTML='',1000);
 }
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function stars(n,total){
   let h='<div class="stars">'; for(let i=0;i<total;i++) h+='<span class="star'+(i<n?' on':'')+'"></span>'; return h+'</div>';
 }
+let __a2hs=null;
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); __a2hs=e; });
+window.addEventListener('appinstalled',function(){ __a2hs=null; toast('تمت الإضافة على الشاشة'); });
 let lastIns='';
 function setIns(t){ lastIns=t; }
 $('#btnSay').addEventListener('click',()=>{ say(lastIns||UI.ins_home); });
@@ -1676,8 +1685,48 @@ routes.about=function(){
    '<p>كل الأصوات مسجّلة بصوت مصري. لو الصوت مش شغال، المنصة بتحاول تقرا بالصوت الموجود على الجهاز.</p></div>'+
    '<div class="card" style="margin-top:12px"><h3>صور الكلمات</h3>'+
    '<p>رسومات Twemoji (CC-BY 4.0).</p></div>'+
+   '<div class="card" style="margin-top:12px"><h3>على شاشة الموبايل</h3>'+
+   '<p>تقدر تحط المنصة أيقونة على شاشة جهازك وتفتحها زي أي تطبيق.</p>'+
+   '<div class="row"><button class="btn primary" id="bInstall">📲 أضف على الشاشة</button></div>'+
+   '<p class="muted" id="instNote" style="margin:8px 0 0"></p></div>'+
+   '<div class="card" style="margin-top:12px"><h3>من غير نت</h3>'+
+   '<p>نزّل الأصوات والصور مرة واحدة على جهازك، وبعد كده المنصة تشتغل من غير إنترنت.</p>'+
+   '<div class="row"><button class="btn primary" id="bOffline">⬇️ نزّل للاستخدام من غير نت</button></div>'+
+   '<div class="score-bar" style="margin-top:10px"><i id="offBar" style="width:0"></i></div>'+
+   '<p class="muted" id="offNote" style="margin:6px 0 0">لسه ما نزّلتش حاجة.</p></div>'+
    '<div class="card" style="margin-top:12px"><h3>مهم</h3>'+
    '<p>المنصة للتدريب. الوسام اللي بتاخده من المنصة مش امتحان رسمي، وامتحان الهيئة العامة لتعليم الكبار بتقدمه بنفسك في الفرع.</p></div></div>'));
+  const bIn=view.querySelector('#bInstall'), nIn=view.querySelector('#instNote');
+  if(__a2hs){ bIn.addEventListener('click',async function(){ __a2hs.prompt(); try{ await __a2hs.userChoice; }catch(e){} __a2hs=null; }); }
+  else {
+    const ua=navigator.userAgent||'';
+    nIn.textContent = /iPhone|iPad|iPod/i.test(ua)
+      ? 'على الآيفون: دوس زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».'
+      : 'لو الزر مش شغال: من قايمة المتصفح اختار «إضافة إلى الشاشة» أو «تثبيت التطبيق».';
+  }
+  const bOff=view.querySelector('#bOffline'), offBar=view.querySelector('#offBar'), offNote=view.querySelector('#offNote');
+  let offDone=false; try{ offDone=localStorage.getItem('iqra_offline_v1')==='1'; }catch(e){}
+  if(offDone){ offBar.style.width='100%'; offNote.textContent='الأصوات والصور متنزّلة، المنصة تشتغل من غير نت ✓'; bOff.textContent='🔄 حدّث التحميل'; }
+  bOff.addEventListener('click',function(){
+    if(!('serviceWorker' in navigator) || !navigator.serviceWorker.controller){
+      offNote.textContent='محتاج تفتح المنصة من المتصفح أول مرة (مش من ملف) عشان التحميل يشتغل.';
+      say('افتح المنصة من المتصفح الأول'); return;
+    }
+    bOff.disabled=true; offNote.textContent='بدأنا التحميل… سيب الصفحة مفتوحة';
+    navigator.serviceWorker.controller.postMessage({type:'precache'});
+  });
+  navigator.serviceWorker && navigator.serviceWorker.addEventListener('message',function(ev){
+    const m=ev.data||{};
+    if(m.type==='precache-progress'){
+      const pc=Math.round(m.done/Math.max(1,m.total)*100);
+      offBar.style.width=pc+'%'; offNote.textContent='بننزّل… '+num(pc)+'٪ ('+num(m.done)+' من '+num(m.total)+')';
+    } else if(m.type==='precache-done'){
+      offBar.style.width='100%';
+      try{ localStorage.setItem('iqra_offline_v1','1'); }catch(e){}
+      offNote.textContent='خلص التحميل ('+num(m.total)+' ملف'+(m.failed?(' — '+num(m.failed)+' فشل'):'')+'). المنصة تشتغل من غير نت ✓';
+      bOff.disabled=false; bOff.textContent='🔄 حدّث التحميل'; chime('clap'); say('خلص التحميل، المنصة تشتغل من غير نت');
+    }
+  });
   say(UI.ins_about);
 };
 /* ===== الوضع الليلي ===== */
