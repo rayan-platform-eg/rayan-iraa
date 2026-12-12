@@ -347,3 +347,7 @@ html.dark .big-letter{filter:brightness(1.35)}
   .d-card{padding:12px 8px}
   .d-slot,.d-tile{width:52px;height:60px;font-size:30px}
 }
+
+.passage{font-size:30px;line-height:2;font-weight:700;text-align:right}
+.pq{font-size:26px;font-weight:800;margin:0 0 12px}
+@media(max-width:430px){.passage{font-size:26px;line-height:1.95}}

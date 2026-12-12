@@ -1044,9 +1044,70 @@ function readingHome(){
   setIns(UI.ins_reading);
   view.appendChild(el('<div><h2 class="title">'+icon('ico-reading.svg','t-ico')+' '+UI.reading+'</h2>'+
     '<div class="grid"><a class="tile s-reading" href="#/words" data-say="كلمات">'+icon('ico-word.svg','t-ico')+'<span class="t-lbl">كلمات</span></a>'+
-    '<a class="tile s-reading" href="#/sentences" data-say="جمل">'+icon('ico-sentence.svg','t-ico')+'<span class="t-lbl">جمل</span></a></div></div>'));
+    '<a class="tile s-reading" href="#/sentences" data-say="جمل">'+icon('ico-sentence.svg','t-ico')+'<span class="t-lbl">جمل</span></a>'+
+    '<a class="tile s-reading" href="#/passages" data-say="قصص للقراءة">'+icon('ico-reading.svg','t-ico')+'<span class="t-lbl">قصص</span></a></div></div>'));
   bindSay(); say(UI.ins_reading);
 }
+// قصص القراءة: نص طويل متدرج + أسئلة فهم
+routes.passages=function(){
+  setIns('اقرا القصة وبعدين جاوب');
+  view.innerHTML='';
+  var h='<h2 class="title">📖 قصص للقراءة</h2><p class="sub">اقرا القصة، بعدين جاوب على الأسئلة</p><div class="list">';
+  D.passages.forEach(function(ps,i){
+    var done=P.drills['passage'+i]?' · ✔':'';
+    h+='<a class="item" href="#/passage/'+i+'" data-say="'+ps.title+'">'+
+       '<span class="it-t">'+ps.title+'</span><span class="it-s">'+num(ps.n)+' جمل'+done+'</span></a>';
+  });
+  h+='</div><div class="row"><a class="btn" href="#/reading">← رجوع</a></div>';
+  view.appendChild(el('<div>'+h+'</div>'));
+  bindSay(); say('اقرا القصة وبعدين جاوب');
+};
+routes.passage=function(pp){
+  var i=+(pp&&pp[0])||0, ps=D.passages[i];
+  if(!ps){ go('#/passages'); return; }
+  setIns('اقرا القصة بصوت عالي');
+  var qi=0;
+  view.innerHTML='';
+  var wrap=el('<div><h2 class="title">📖 '+ps.title+'</h2>'+
+    '<div class="card"><div class="passage">'+ps.text+'</div>'+
+    '<div class="row"><button class="btn primary" id="bRead">🔊 اسمع القصة</button></div></div>'+
+    '<div id="qbox"></div></div>');
+  view.appendChild(wrap);
+  wrap.querySelector('#bRead').addEventListener('click',function(){ say(ps.text); });
+  function askQ(){
+    var box=wrap.querySelector('#qbox');
+    if(qi>=ps.qs.length){
+      P.drills['passage'+i]=1; save(); grantBadges();
+      box.innerHTML='';
+      box.appendChild(el('<div class="card done-card"><div class="done-emoji">🎉</div>'+
+        '<h3 class="title" style="justify-content:center">خلصت القصة</h3>'+
+        '<div class="row"><button class="btn primary" id="bNextP">القصة اللي بعدها ➜</button>'+
+        '<a class="btn" href="#/passages">كل القصص</a></div></div>'));
+      chime('clap'); say(UI.praise);
+      var nb=box.querySelector('#bNextP');
+      if(i+1<D.passages.length) nb.addEventListener('click',function(){ go('#/passage/'+(i+1)); });
+      else nb.remove();
+      return;
+    }
+    var q=ps.qs[qi];
+    box.innerHTML='';
+    var card=el('<div class="card"><div class="pq">'+q.say+'</div><div class="opt-grid" id="qo"></div></div>');
+    box.appendChild(card);
+    var grid=card.querySelector('#qo');
+    shuffle(q.opts.slice()).forEach(function(o){
+      var b=el('<button class="opt">'+o+'</button>');
+      b.addEventListener('click',function(){
+        say(o);
+        if(o===q.opts[q.a]){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise2); qi++; setTimeout(askQ,900); }
+        else { b.classList.add('bad','shake'); chime('bad'); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad','shake'); },700); }
+      });
+      grid.appendChild(b);
+    });
+    say(q.say);
+  }
+  askQ();
+  setTimeout(function(){ say(ps.text); },300);
+};
 routes.stage2=function(){};
 routes.words=function(){
   let idx=0;
