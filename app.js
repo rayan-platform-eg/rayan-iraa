@@ -1515,7 +1515,7 @@ function makeCert(name){
   out.innerHTML='';
   const img=new Image(); img.src=c.toDataURL('image/png'); img.style.width='100%'; img.style.border='4px solid #14201C'; img.style.borderRadius='16px';
   out.appendChild(img);
-  const a=el('<a class="btn amber" style="margin-top:12px" download="shahada-iqra.png">⬇️ '+UI.save_cert+'</a>');
+  const a=el('<a class="btn amber" style="margin-top:12px" download="wasam-iqra.png">⬇️ '+UI.save_cert+'</a>');
   a.href=c.toDataURL('image/png');
   const row=el('<div class="row"></div>'); row.appendChild(a); out.appendChild(row);
   say(UI.cert_ready);
