@@ -191,6 +191,7 @@ function arNoun(n, one, two, few, many){
   return (n<=10? few : many);
 }
 function daysCap(n){
+  if(n===0) return 'يوم خلصته';
   if(n===1) return 'يوم خلصته';
   if(n===2) return 'يومين خلصتهم';
   return arNoun(n,'','','أيام','يوم')+' خلصتهم';
