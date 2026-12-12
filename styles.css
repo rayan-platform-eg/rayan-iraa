@@ -256,3 +256,11 @@ html.dark .big-letter{filter:brightness(1.35)}
 .vid-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .done-card{text-align:center;border:5px solid var(--ink)}
 .done-emoji{font-size:64px;line-height:1}
+
+/* desktop: أقصى عرض معقول */
+@media (min-width:900px){
+  .view{max-width:880px}
+  .grid{grid-template-columns:repeat(3,1fr)}
+  .sect-row{grid-template-columns:1fr 1fr}
+  .today-card{padding:22px 26px}
+}

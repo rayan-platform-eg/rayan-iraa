@@ -34,6 +34,7 @@ const STAGES = [
 })();
 const KEY='iqra_progress_v1';
 let P = load();
+window.IQRA_STATE = P;
 function load(){ try{ var o=JSON.parse(localStorage.getItem(KEY))||def(); var d=def(); for(var k in d){ if(!(k in o)) o[k]=d[k]; } return o; }catch(e){ return def(); } }
 function def(){ return {letters:{},drills:{},board:{},badges:{},testPassed:false,name:'',level:0,day:1,days:[],stats:{total:0,correct:0},stages:{},stageTests:{},diagScore:0}; }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} }
@@ -43,10 +44,17 @@ function stageDone(id){
   if(id==='reading') return (P.drills.reading_words||0)>=D.words.length && (P.drills.reading_sent||0)>=D.sentences.length;
   return (P.drills[id]||0) >= D[id].length;
 }
-function mathAllDone(){ return D.math.every(function(s){ return (P.drills[s.id]||0)>=s.items.length; }); }
+function stageComplete(id){ return stageDone(id) || !!((P.stageTests||{})[id]); }
+function mathAllDone(){ return D.math.every(function(s){ return (P.drills[s.id]||0)>=s.items.length || !!((P.stageTests||{})[s.id]); }); }
+var BADGE_STAGES = STAGES.map(function(s){ return {id:s.id, badge:s.badge, label:s.label}; })
+  .concat(['sunmoon','hamza','tamarbuta','dictation','fluency'].map(function(k){
+    return {id:k, badge:k, label:(D[k]&&D[k].label)||k};
+  }));
 function grantBadges(){
   if(mathAllDone() && !P.badges.math){ P.badges.math=true; save(); celebrate(UI.badge_math); }
-  STAGES.forEach(s=>{ if(stageDone(s.id) && !P.badges[s.badge]){ P.badges[s.badge]=true; save(); celebrate(UI['badge_'+s.badge]||UI.praise);} });
+  BADGE_STAGES.forEach(function(s){
+    if(stageComplete(s.id) && !P.badges[s.badge]){ P.badges[s.badge]=true; save(); celebrate(UI['badge_'+s.badge]||UI.praise); }
+  });
   if(P.testPassed && !P.badges.literacy){ P.badges.literacy=true; save(); celebrate(UI.badge_literacy); }
 }
 let ctx=null, arVoice=null;
@@ -263,12 +271,17 @@ const PLAN = (function(){
     var practice = items.slice(0, Math.max(0, items.length-5));
     days.push({n:d, stage:items[0].stage, practice:practice, quiz:quiz, review:[], video:null, test:null});
   }
-  // آخر يوم لكل مرحلة = يوم اختبارها
+  // آخر يوم لكل مرحلة = يوم اختبارها (نفحص كل عناصر اليوم مش أولها بس)
   var lastOf={};
-  days.forEach(function(day){ lastOf[day.stage]=day.n; });
   days.forEach(function(day){
-    if(lastOf[day.stage]===day.n && STAGE_ORDER.indexOf(day.stage)>=0) day.test=day.stage;
-    if(STAGE_ORDER.indexOf(day.stage)===0 && !VIDEO_OF[day.stage]) day.video=null;
+    day.practice.concat(day.quiz).forEach(function(it){
+      if(it.stage) lastOf[it.stage]=day.n;
+    });
+  });
+  days.forEach(function(day){
+    day.tests=[];
+    for(var st in lastOf){ if(lastOf[st]===day.n) day.tests.push(st); }
+    day.test = day.tests[0]||null;
   });
   days.forEach(function(day,i){
     if(i>0){
@@ -342,7 +355,7 @@ function startDayForLevel(level){
 function stepShell(title, idx, total){
   view.innerHTML='';
   view.appendChild(el('<div>'+
-    '<div class="dbar"><span class="dday">'+title+'</span><span class="dprog">'+num(idx)+' / '+num(total)+'</span></div>'+
+    '<div class="dbar"><span class="dday">'+title+'</span><span class="dprog">'+num(idx)+' من '+num(total)+'</span></div>'+
     '<div class="score-bar"><i style="width:'+Math.round(idx/Math.max(1,total)*100)+'%"></i></div>'+
     '<div class="row" style="margin:0 0 8px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button>'+
     '<a class="btn" href="#/home">🏠 '+UI.home+'</a></div>'+
@@ -434,6 +447,9 @@ function runToday(){
       TODAY.correct += 1;
       P.stats.total = (P.stats.total||0)+1;
       P.stats.correct = (P.stats.correct||0)+1;
+      if(st.it.stage==='letters' && st.it.say){
+        D.letters.forEach(function(L){ if(L.name===st.it.say) P.letters[L.id]=true; });
+      }
       var sg = st.it.stage||'other';
       P.stages[sg] = P.stages[sg]||{t:0,c:0};
       P.stages[sg].t++; P.stages[sg].c++;
@@ -459,7 +475,9 @@ function finishToday(){
       '<div class="numbox"><b>'+num(acc)+'٪</b><span>نسبة الدقة</span></div>'+
       '<div class="numbox"><b>'+num(P.days.length)+'</b><span>أيام خلصتها</span></div>'+
     '</div>'+
-    '<div class="row">'+(d.test?'<a class="btn primary" href="#/test/'+d.test+'">🎯 اختبار '+STAGE_LABEL[d.test]+'</a>':'')+
+    '<div class="row">'+(d.tests||[]).map(function(st){
+        return '<a class="btn primary" href="#/test/'+st+'">🎯 اختبار '+STAGE_LABEL[st]+'</a>';
+      }).join('')+
     '<a class="btn primary" href="#/home">🏠 '+UI.home+'</a></div></div>'));
   chime('clap'); say(UI.praise);
   TODAY=null;
@@ -474,6 +492,17 @@ routes.test=function(p){
   else if(stage==='reading'){
     D.words.forEach(function(w){ bank.push({stage:'reading',kind:'wordpick',say:'دوس على الكلمة الصح',icon:w.icon,opts:[w.w].concat(pickOthers(D.words,'w',2,w.w)),a:0}); });
     D.sentences.forEach(function(s){ bank.push({stage:'reading',kind:'pic',say:s.s,q:'<div class="q-say">🔊</div>',opts:[s.icon].concat(pickOthers(D.sentences,'icon',2,s.icon)),a:0}); });
+  }
+  else if(stage==='dictation'){
+    (D.dictation.items||[]).forEach(function(it){ bank.push({stage:'dictation',kind:'build',say:it.say,word:it.word}); });
+  }
+  else if(stage==='fluency'){
+    (D.fluency.items||[]).forEach(function(it){ bank.push({stage:'fluency',kind:'pic',say:it.say,q:it.q,opts:it.opts.slice(),a:it.a}); });
+  }
+  else if((D.math||[]).some(function(m){ return m.id===stage; })){
+    (D.math||[]).forEach(function(m){ if(m.id!==stage) return;
+      m.items.forEach(function(it){ bank.push({stage:stage,kind:'text',say:it.say||it.q,q:it.q,opts:(it.opts||[]).slice(),a:it.a||0}); });
+    });
   }
   else if(D[stage] && D[stage].items){
     D[stage].items.forEach(function(it){ bank.push({stage:stage,kind:'text',say:it.say||it.q,q:it.q,opts:(it.opts||[]).slice(),a:it.a||0}); });
@@ -519,10 +548,10 @@ routes.progress=function(){
     [num(days), 'يوم خلصته من '+num(TOTAL_DAYS)],
     [num(correct), 'إجابة صح من '+num(total)],
     [num(acc)+'٪', 'نسبة الدقة'],
-    [num(lettersDone)+' / ٢٨', 'حروف اتعلمتها'],
-    [num(stagesDone)+' / '+num(stagesTotal), 'اختبارات مراحل نجحت فيها']
+    [num(lettersDone)+' من ٢٨', 'حروف اتعلمتها'],
+    [num(stagesDone)+' من '+num(stagesTotal), 'اختبارات مراحل نجحت فيها']
   ];
-  var h='<h2 class="title">'+icon('ico-test.svg','t-ico')+' '+UI.progress+'</h2><div class="nums">';
+  var h='<h2 class="title">'+icon('ico-progress.svg','t-ico')+' '+UI.progress+'</h2><div class="nums">';
   rows.forEach(function(r){ h+='<div class="numline"><b>'+r[0]+'</b><span>'+r[1]+'</span></div>'; });
   h+='</div><div class="row"><a class="btn" href="#/home">🏠 '+UI.home+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
@@ -559,7 +588,18 @@ routes.home = function(){
   var acc=P.stats.total? Math.round(P.stats.correct/P.stats.total*100):0;
   var dots='';
   for(var k=1;k<=TOTAL_DAYS;k++) dots+='<i class="'+(k<=done?'on':'')+'"></i>';
-  var todayCard = P.level
+  var allDays = done>=TOTAL_DAYS;
+  var todayCard = P.testPassed
+    ? '<a class="today-card win" href="#/badges" data-say="مبروك، خدت وسام محو الأمية">'+
+        '<span class="tc-top"><span class="tc-day">خلصت ال٣٠ يوم والاختبار</span><span class="tc-play">🏅</span></span>'+
+        '<span class="tc-lbl">مبروك! خدت وسامك</span>'+
+        '<span class="tc-stage">دوس تشوف الوسام</span></a>'
+    : allDays
+    ? '<a class="today-card" href="#/finaltest" data-say="الاختبار الشامل">'+
+        '<span class="tc-top"><span class="tc-day">خلصت ال٣٠ يوم</span><span class="tc-play">✅</span></span>'+
+        '<span class="tc-lbl">فاضل الاختبار الشامل</span>'+
+        '<span class="tc-stage">دوس تبدأ الاختبار</span></a>'
+    : P.level
     ? '<a class="today-card" href="#/today" data-say="درس النهاردة">'+
         '<span class="tc-top"><span class="tc-day">اليوم '+num(day)+' من '+num(TOTAL_DAYS)+'</span>'+
         '<span class="tc-play">▶️</span></span>'+
@@ -576,7 +616,7 @@ routes.home = function(){
   var extra = [
     [UI.practice, 'ico-practice.svg', '#/practice'],
     [UI.exam, 'ico-exam.svg', '#/exam'],
-    [UI.finaltest, 'ico-test.svg', '#/finaltest'],
+    [UI.finaltest, 'ico-finaltest.svg', '#/finaltest'],
     [UI.progress, 'ico-progress.svg', '#/progress'],
     [UI.badges, 'ico-badges.svg', '#/badges'],
     [UI.cert, 'ico-cert.svg', '#/cert'],
@@ -887,17 +927,16 @@ routes.sentences=function(){
 };
 routes.badges=function(){
   setIns(UI.ins_badges);
-  const list=STAGES.map(s=>[s.badge, s.label]).concat([['math',UI.math],['literacy','وسام محو الأمية']]);
+  const list=BADGE_STAGES.map(s=>[s.badge, s.label, s.id]).concat([['math',UI.math,'__math'],['literacy','وسام محو الأمية','__literacy']]);
   let h='<h2 class="title">'+icon('ico-badges.svg','t-ico')+' '+UI.badges+'</h2><div class="badges-grid">';
   list.forEach(function(pair){
-    const b=pair[0], label=pair[1];
-    const st=STAGES.filter(function(x){return x.badge===b;})[0];
-    const on=!!P.badges[b] || (st && stageDone(st.id)) || (b==='math' && mathAllDone()) || (b==='literacy' && P.testPassed);
+    const b=pair[0], label=pair[1], sid=pair[2];
+    const on=!!P.badges[b] || (sid==='__math' ? mathAllDone() : (sid==='__literacy' ? !!P.testPassed : stageComplete(sid)));
     h+='<div class="badge'+(on?' on':'')+'" data-say="'+(on?'مبروك، خدت وسام '+label:'لسه مقفول، خلص '+label)+'">'+
        icon('badge-'+b+'.svg','b-ico')+'<div class="b-lbl">'+label+'</div><div class="b-state">'+(on?'✔ '+UI.done:UI.locked)+'</div></div>';
   });
   h+='</div>';
-  if(P.badges.literacy) h+='<div class="row"><a class="btn amber" href="#/cert">🏅 '+UI.cert+'</a></div>';
+  if(P.badges.literacy || P.testPassed) h+='<div class="row"><a class="btn amber" href="#/cert">🏅 '+UI.cert+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
   bindSay(); say(UI.ins_badges);
 };
@@ -1142,7 +1181,7 @@ routes.finaltest=function(){
   function step(){
     if(i>=items.length){
       var pass = score>=32;
-      P.testPassed = pass || P.testPassed; save();
+      P.testPassed = pass || P.testPassed; save(); grantBadges();
       view.innerHTML='';
       view.appendChild(el('<div class="card done-card"><div class="done-emoji">'+(pass?'🏅':'💪')+'</div>'+
         '<h2 class="title" style="justify-content:center">'+(pass?'نجحت في الاختبار الشامل':'قربت خالص')+'</h2>'+
