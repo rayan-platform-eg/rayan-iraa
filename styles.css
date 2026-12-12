@@ -422,3 +422,19 @@ html.dark .seg-b.on{background:#E9A200;color:#241016;border-color:#E9A200}
 @keyframes tapFade{0%{opacity:.6}100%{opacity:1}}
 .opt.bad,.btn.bad{border-color:var(--eq-error);background:var(--eq-error-tint);color:var(--eq-error)}
 .opt.ok,.btn.ok{border-color:var(--eq-success);background:var(--eq-success-tint);color:var(--eq-success)}
+
+/* أهداف لمس ٤٤ بكسل حد أدنى */
+.brand{min-width:44px;min-height:44px;justify-content:center}
+.lstrip{grid-template-columns:repeat(6,1fr)}
+.lbtn{min-width:44px;min-height:44px}
+.lopen{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.pen{min-width:44px;min-height:44px}
+
+/* بطاقة الخانات: مئات/عشرات/آحاد */
+.place-card{background:var(--eq-surface);border:2px solid var(--eq-border-strong);border-radius:20px;padding:16px 12px}
+.place-row{display:flex;gap:10px;justify-content:center}
+.place-col{flex:1 1 0;min-width:0;text-align:center;border:2px solid var(--eq-border);border-radius:16px;padding:10px 4px;background:var(--eq-surface-alt)}
+.place-col b{display:block;font-size:40px;line-height:1.1;color:var(--eq-text)}
+.place-col span{display:block;font-size:16px;font-weight:600;color:var(--eq-text-secondary);margin-top:4px}
+.place-col.hot{border-color:var(--eq-primary);background:var(--eq-primary-tint)}
+.place-col.hot b{color:var(--eq-primary)}

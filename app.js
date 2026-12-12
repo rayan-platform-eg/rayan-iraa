@@ -45,6 +45,7 @@ function stageDone(id){
   return (P.drills[id]||0) >= D[id].length;
 }
 function stageComplete(id){ return stageDone(id) || !!((P.stageTests||{})[id]); }
+function mathLive(){ return D.math.filter(function(m){ return m.items.every(function(it){ return !!AUDIO[it.say]; }); }); }
 function mathAllDone(){ return D.math.every(function(s){ return (P.drills[s.id]||0)>=s.items.length || !!((P.stageTests||{})[s.id]); }); }
 var BADGE_STAGES = STAGES.map(function(s){ return {id:s.id, badge:s.badge, label:s.label}; })
   .concat(['sunmoon','hamza','tamarbuta','dictation','fluency'].map(function(k){
@@ -848,7 +849,7 @@ routes.math = function(p){
   setIns(UI.ins_math);
   const ICO = {m_num:'١٢٣', m_teens:'١٥', m_tens:'٤٠', m_count:'🍎', m_more:'⬆️⬇️',
                m_add:'+', m_sub:'−', m_mul:'×', m_div:'÷', m_word:'📖'};
-  const tiles = D.math.map(s=>{
+  const tiles = mathLive().map(s=>{
     const done = (P.drills[s.id]||0)>=s.items.length;
     return '<a class="tile s-math" href="#/math/'+s.id+'" data-say="'+s.label+'">'+
       '<span class="t-badge">'+(done?'⭐':'')+'</span>'+
@@ -862,7 +863,7 @@ routes.math = function(p){
   say(UI.ins_math);
 };
 function mathScreen(id){
-  const st = D.math.filter(x=>x.id===id)[0];
+  const st = mathLive().filter(x=>x.id===id)[0];
   if(!st){ go('#/math'); return; }
   itemDrill(st,'#/math',UI.math);
 }
@@ -1184,7 +1185,7 @@ routes.sentences=function(){
       '<div class="opt-grid" id="opts"></div></div>'));
     const grid=view.querySelector('#opts');
     shuffle([s.icon].concat(others)).forEach(ic=>{
-      const b=el('<button class="opt pic">'+twemoji(ic)+'</button>');
+      const b=el('<button class="opt pic" aria-label="اختيار صورة">'+twemoji(ic)+'</button>');
       b.addEventListener('click',()=>{
         if(ic===s.icon){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++; setTimeout(step,900); }
         else { b.classList.add('bad'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
@@ -1350,14 +1351,14 @@ routes.free=function(){
   var BG='#FFFFFF';
   view.innerHTML='';
   var letters=D.letters.map(function(L,i){
-    return '<button class="lbtn" data-i="'+i+'">'+L.g+'</button>';
+    return '<button class="lbtn" data-i="'+i+'" aria-label="حرف '+L.name+'">'+L.g+'</button>';
   }).join('');
   var wrap=el('<div><h2 class="title">🖊️ لوح فاضي</h2>'+
     '<p class="sub">اكتب أي حرف أو كلمة بإيدك</p>'+
     '<div class="board-wrap"><canvas id="cv" width="512" height="560"></canvas></div>'+
     '<div class="pen-row">'+COLORS.map(function(c,i){
-      return '<button class="pen'+(i===0?' on':'')+'" data-c="'+c+'" data-say="قلم" style="background:'+c+'"></button>';
-    }).join('')+'<button class="pen er" id="bEr" data-say="مساحة">⌫</button></div>'+
+      return '<button class="pen'+(i===0?' on':'')+'" data-c="'+c+'" data-say="قلم" aria-label="قلم" style="background:'+c+'"></button>';
+    }).join('')+'<button class="pen er" id="bEr" data-say="مساحة" aria-label="ممحاة">⌫</button></div>'+
     '<div class="board-tools">'+
       '<button class="btn" id="bUndo">↩️ تراجع</button>'+
       '<button class="btn" id="bClear">🧽 امسح الكل</button>'+
@@ -1467,8 +1468,8 @@ routes.imla=function(){
     '<button class="btn" id="bShowWord">👁️ وريني الكلمة</button></div>'+
     '<div class="board-wrap"><canvas id="cv" width="512" height="520"></canvas></div>'+
     '<div class="pen-row">'+COLORS.map(function(c,i){
-      return '<button class="pen'+(i===0?' on':'')+'" data-c="'+c+'" data-say="قلم" style="background:'+c+'"></button>';
-    }).join('')+'<button class="pen er" id="bEr" data-say="مساحة">⌫</button></div>'+
+      return '<button class="pen'+(i===0?' on':'')+'" data-c="'+c+'" data-say="قلم" aria-label="قلم" style="background:'+c+'"></button>';
+    }).join('')+'<button class="pen er" id="bEr" data-say="مساحة" aria-label="ممحاة">⌫</button></div>'+
     '<div class="board-tools">'+
       '<button class="btn" id="bUndo">↩️ تراجع</button>'+
       '<button class="btn" id="bClear">🧽 امسح</button>'+
@@ -2115,7 +2116,7 @@ function searchIndex(){
     var b=D[k]; if(!b) return;
     out.push(addS({t:b.label||k, sub:'تدريب زيادة', h:'#/stage/'+k, img:'ico-'+k+'.svg'}));
   });
-  D.math.forEach(function(m){ out.push(addS({t:m.label, sub:'مرحلة في الحساب', h:'#/math/'+m.id, em:'🔢'})); });
+  mathLive().forEach(function(m){ out.push(addS({t:m.label, sub:'مرحلة في الحساب', h:'#/math/'+m.id, em:'🔢'})); });
   D.letters.forEach(function(L,i){
     out.push(addS({t:'حرف '+L.name, sub:'صوته في كلمة: '+L.word, h:'#/letter/'+i, ch:L.g}));
   });
