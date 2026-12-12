@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v25';
+const CACHE_NAME='iqra-v26';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -198,7 +198,7 @@ document.addEventListener('click',function(e){
   setTimeout(function(){
     if(Date.now()-sayT<450) return;
     if(voiceBusy()) return;
-    const txt=(t.getAttribute('aria-label')||t.textContent||'').replace(/\s+/g,' ').trim();
+    const txt=(t.getAttribute('aria-label')||t.textContent||'').replace(/\s+/g,' ').replace(/^[^\u0600-\u06FF]+/,'').trim();
     if(!txt||txt.length>80||!/[\u0600-\u06FF]/.test(txt)) return;
     say(txt);
   },90);
@@ -1529,6 +1529,7 @@ routes.imla=function(){
     '<div class="score-bar"><i id="imlaBar" style="width:0%"></i></div>'+
     '<div class="row"><button class="btn primary" id="bSayWord">🔊 اسمع الكلمة</button>'+
     '<button class="btn" id="bShowWord">👁️ وريني الكلمة</button></div>'+
+    '<div id="imlaVerdict" class="imla-verdict" aria-live="polite"></div>'+
     '<div class="board-wrap"><canvas id="cv" width="512" height="520"></canvas></div>'+
     '<div class="pen-row">'+COLORS.map(function(c,i){
       return '<button class="pen'+(i===0?' on':'')+'" data-c="'+c+'" data-say="قلم" aria-label="قلم" style="background:'+c+'"></button>';
@@ -1615,6 +1616,23 @@ routes.imla=function(){
         if(d[(yy*W+xx)*4+3]>60) hit=true; }
       if(hit) covered++;
     });
+    // لازم يكون كتب على طول الكلمة: نقسم عرض الكلمة لتلات ويطلب حبر في التلاتة
+    var xs=m.pts.map(function(p){return p[0];}), ys=m.pts.map(function(p){return p[1];});
+    var x0=Math.min.apply(null,xs), x1=Math.max.apply(null,xs), y0=Math.min.apply(null,ys), y1=Math.max.apply(null,ys);
+    var bandW=Math.max(8,(x1-x0)/3), bands=0;
+    for(var bi=0;bi<3;bi++){
+      var bx0=x0+bi*bandW, bx1=bx0+bandW, tot=0, cov2=0;
+      m.pts.forEach(function(pt){
+        if(pt[0]<bx0||pt[0]>=bx1) return;
+        tot++;
+        var hit=false;
+        for(var dy=-12;dy<=12&&!hit;dy+=6) for(var dx=-12;dx<=12&&!hit;dx+=6){
+          var xx=pt[0]+dx, yy=pt[1]+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue;
+          if(d[(yy*W+xx)*4+3]>60) hit=true; }
+        if(hit) cov2++;
+      });
+      if(tot>4 && cov2/tot>=0.25) bands++;
+    }
     var inked=[];
     for(var y=0;y<H;y+=6) for(var x=0;x<W;x+=6) if(d[(y*W+x)*4+3]>60) inked.push([x,y]);
     var outside=0;
@@ -1626,7 +1644,7 @@ routes.imla=function(){
         if(maskAlpha[(yy*W+xx)*4+3]>128) near=true; }
       if(!near) outside++;
     });
-    return {cov:covered/m.pts.length, out: inked.length? outside/inked.length : 1};
+    return {cov:covered/m.pts.length, out: inked.length? outside/inked.length : 1, bands:bands};
   }
   var maskAlpha=null;
   function buildMaskAlpha(word){
@@ -1645,6 +1663,7 @@ routes.imla=function(){
     wrap.querySelector('#imlaBar').style.width=Math.round(si/session.length*100)+'%';
     buildMaskAlpha(session[si]);
     strokes=[]; ghostOn=false; evaluated=false; clearTimeout(autoT); repaint();
+    verdict('','');
     wrap.querySelector('#imlaAfter').innerHTML='';
     setTimeout(function(){ say(session[si]); }, 300);
   }
@@ -1652,16 +1671,23 @@ routes.imla=function(){
     if(!strokes.length){ say('اكتب الكلمة الأول'); return; }
     check();
   });
+  function verdict(kind, text){
+    var vd=wrap.querySelector('#imlaVerdict');
+    if(!vd) return;
+    vd.className='imla-verdict on '+(kind||'');
+    vd.textContent=text||'';
+  }
   function check(){
     if(!strokes.length || evaluated) return;
     evaluated=true;
     clearTimeout(autoT);
     var sc=score();
-    var ok=sc.cov>=0.34 && sc.out<=0.80;
+    var ok=sc.cov>=0.45 && sc.out<=0.60 && sc.bands>=3;
     var after=wrap.querySelector('#imlaAfter'); after.innerHTML='';
     if(ok){
       stars++; tries=0;
       chime('ok'); toast('✔️ صح',1400); celebrate(''); say(UI.praise);
+      verdict('ok','✔️ صح');
       wrap.querySelector('#imlaStars').textContent='⭐ '+num(stars);
       after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ تمام!</h3><p>كتبت «'+session[si]+'» صح</p></div>'));
       afterVoice(function(){ si++; step(); }, 3400);
@@ -1672,11 +1698,13 @@ routes.imla=function(){
       after.innerHTML='';
       if(tries>=2){
         toast('✖ الصح: '+session[si],1900);
+        verdict('bad','✖ الصح: '+session[si]);
         after.appendChild(el('<div class="card" style="text-align:center"><h3>الصح هي «'+session[si]+'»</h3><p>هنكمّل للكلمة اللي بعدها</p></div>'));
         say(session[si]);
         afterVoice(function(){ tries=0; si++; step(); }, 3400);
       } else {
         toast('✖ غلط، جرّب تاني',1800);
+        verdict('bad','✖ غلط، جرّب تاني');
         after.appendChild(el('<div class="card" style="text-align:center"><h3>غلط، جرّب تاني</h3>'+
           '<p>الكلمة الصح: <b style="font-size:30px">'+session[si]+'</b></p></div>'));
         say(UI.wrong);
