@@ -69,29 +69,58 @@ let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
 let curAudio=null, sayT=0;
+function stopVoice(){
+  // صوت واحد بس في أي لحظة: نوقف أي تشغيل سابق (ملف أو نطق الجهاز)
+  try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+  if(curAudio){ try{ curAudio.pause(); }catch(e){} }
+}
 function say(text, opts){
   opts=opts||{};
   sayT=Date.now();
   if(MUTED){ mutedNotice(); return; }
   const file = AUDIO[text];
+  stopVoice();
   if(file){
     try{
-      if(curAudio){ curAudio.pause(); }
       curAudio = new Audio('audio/'+file);
       curAudio.volume = opts.vol||1;
-      const p=curAudio.play();
-      if(p&&p.catch) p.catch(()=>speak(text));
+      try{ curAudio.playbackRate = (typeof RATE==='number'?RATE:1); }catch(e){}
+      const mine=curAudio;
+      const p=mine.play();
+      if(p&&p.catch) p.catch(function(err){
+        // منطق مهم: لو التشغيل اتلغى لأنه اتستبدل بصوت جديد (AbortError) ما ننطقش حاجة،
+        // وإلا كان هيطلع صوت نطق الجهاز فوق الملف الجديد = صوتين مع بعض
+        if(curAudio!==mine) return;
+        if(err && (err.name==='AbortError' || err.name==='NotAllowedError' && false)) return;
+        if(!mine.paused) return;
+        if(mine.error){ speak(text); return; }
+        if(err && err.name!=='NotSupportedError') return;
+        speak(text);
+      });
       return;
     }catch(e){}
   }
   speak(text);
 }
+function sayThen(first, second, gap){
+  // يقول الأول، ولما يخلص يقول التاني — من غير ما الاتنين يتشغلوا مع بعض
+  say(first);
+  var mine=curAudio;
+  if(mine){
+    var done=function(){ try{ mine.removeEventListener('ended',done); }catch(e){} if(curAudio===mine) setTimeout(function(){ say(second); }, gap||180); };
+    mine.addEventListener('ended', done);
+    setTimeout(function(){ try{ mine.removeEventListener('ended',done); }catch(e){} }, 8000);
+  } else {
+    setTimeout(function(){ say(second); }, 1600);
+  }
+}
 function speak(text){
+  if(curAudio){ try{ curAudio.pause(); }catch(e){} }
   if(!('speechSynthesis' in window)){ flash(); return; }
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(text);
-    u.lang='ar-EG'; u.rate=.85;
+    u.lang='ar-EG'; u.rate=.85*(typeof RATE==='number'?RATE:1);
     if(arVoice) u.voice=arVoice;
     u.onerror=()=>flash();
     speechSynthesis.speak(u);
@@ -973,8 +1002,7 @@ routes.letter = function(p){
   '</div>'));
   bindSay();
   view.querySelector('#bDrill').addEventListener('click',()=>startLetterQuiz(i));
-  setTimeout(()=>say(L.name),200);
-  setTimeout(()=>say(L.word),900);
+  setTimeout(()=>sayThen(L.name, L.word),200);
 };
 function startLetterQuiz(i){
   const L=D.letters[i];
@@ -1112,10 +1140,13 @@ routes.passage=function(pp){
       });
       grid.appendChild(b);
     });
-    say(q.say);
+    if(qi>0) say(q.say);
   }
   askQ();
-  setTimeout(function(){ say(ps.text); },300);
+  setTimeout(function(){
+    var first=(ps.qs[0]&&ps.qs[0].say)||'';
+    if(first) sayThen(ps.text, first, 350); else say(ps.text);
+  },300);
 };
 routes.stage2=function(){};
 routes.words=function(){
@@ -1734,10 +1765,6 @@ const THEME_KEY='iqra_theme_v1';
 function applyTheme(t){
   const dark=(t==='dark');
   document.documentElement.classList.toggle('dark',dark);
-  const em=$('#thEm'), tx=$('#thTx'), bt=$('#bTheme');
-  if(em) em.textContent = dark?'☾':'☀';
-  if(tx) tx.textContent = dark?'ليلي':'نهاري';
-  if(bt) bt.setAttribute('aria-label', dark?'الوضع الليلي — دوس للنهاري':'الوضع النهاري — دوس لليلي');
   const m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',dark?'#3A121C':'#5C1B2B');
 }
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY)||'light'; }catch(e){ return 'light'; } }
@@ -1757,13 +1784,85 @@ paintMute();
     if(!MUTED){ chime('ok'); }
   });
 })();
-(function(){ const b=$('#bTheme'); if(!b) return;
-  b.addEventListener('click',()=>{
-    const dark=!document.documentElement.classList.contains('dark');
-    try{ localStorage.setItem(THEME_KEY,dark?'dark':'light'); }catch(e){}
-    applyTheme(dark?'dark':'light'); chime('ok'); say(dark?UI.theme_night:UI.theme_day);
-  });
+(function(){ const b=$('#bSet'); if(!b) return;
+  b.addEventListener('click',()=>{ go('#/settings'); });
 })();
+/* ===== الإعدادات ===== */
+const FS_KEY='iqra_fs_v1', RATE_KEY='iqra_rate_v1';
+let FS=1, RATE=1;
+try{ FS=+(localStorage.getItem(FS_KEY)||1)||1; }catch(e){}
+try{ RATE=+(localStorage.getItem(RATE_KEY)||1)||1; }catch(e){}
+function applyFS(v){
+  FS=v;
+  document.documentElement.classList.remove('fs1','fs2','fs3');
+  document.documentElement.classList.add('fs'+v);
+  try{ localStorage.setItem(FS_KEY,String(v)); }catch(e){}
+}
+function applyRate(v){
+  RATE=v;
+  try{ localStorage.setItem(RATE_KEY,String(v)); }catch(e){}
+}
+applyFS(FS); applyRate(RATE);
+routes.settings=function(){
+  setIns('الإعدادات');
+  const dark=document.documentElement.classList.contains('dark');
+  const seg=function(id,opts,cur){
+    return '<div class="seg" id="'+id+'">'+opts.map(function(o){
+      return '<button class="seg-b'+(o.v===cur?' on':'')+'" data-v="'+o.v+'">'+o.t+'</button>';
+    }).join('')+'</div>';
+  };
+  view.innerHTML='';
+  view.appendChild(el('<div><h2 class="title">⚙️ الإعدادات</h2>'+
+    '<div class="card"><h3>الوضع</h3>'+seg('sTheme',[{v:'light',t:'☀ نهاري'},{v:'dark',t:'☾ ليلي'}],dark?'dark':'light')+'</div>'+
+    '<div class="card"><h3>حجم الخط</h3>'+seg('sFS',[{v:1,t:'صغير'},{v:2,t:'وسط'},{v:3,t:'كبير'}],FS)+
+      '<p class="muted" style="margin:8px 0 0">الكبير أوضح لكبار السن.</p></div>'+
+    '<div class="card"><h3>الصوت</h3>'+seg('sSnd',[{v:'on',t:'🔊 مفتوح'},{v:'off',t:'🔇 مقفول'}],MUTED?'off':'on')+'</div>'+
+    '<div class="card"><h3>سرعة الصوت</h3>'+seg('sRate',[{v:0.8,t:'بطيء'},{v:1,t:'عادي'},{v:1.2,t:'سريع'}],RATE)+'</div>'+
+    '<div class="card"><h3>التقدم</h3><p class="muted">بيتصفّر كل حاجة: الأيام، الإجابات، الأوسمة.</p>'+
+      '<div class="row"><button class="btn" id="bReset">🔄 إعادة ضبط التقدم</button></div></div>'+
+    '<div class="card"><h3>التنزيلات</h3><p class="muted" id="offState"></p>'+
+      '<div class="row"><button class="btn" id="bClearCache">🧹 امسح الكاش والتنزيلات</button></div></div>'+
+    '<div class="card"><h3>عن النسخة</h3><p class="muted" id="verLine"></p></div>'+
+    '</div>'));
+  // ---- wiring
+  function pick(id, cb){
+    const box=view.querySelector('#'+id);
+    box.querySelectorAll('.seg-b').forEach(function(b){
+      b.addEventListener('click',function(){
+        box.querySelectorAll('.seg-b').forEach(function(x){ x.classList.remove('on'); });
+        b.classList.add('on'); cb(b.getAttribute('data-v'));
+      });
+    });
+  }
+  pick('sTheme',function(v){ try{ localStorage.setItem(THEME_KEY,v); }catch(e){} applyTheme(v); chime('ok'); say(v==='dark'?'الوضع الليلي':'الوضع النهاري'); });
+  pick('sFS',function(v){ applyFS(+v); chime('ok'); say('حجم الخط اتغير'); });
+  pick('sSnd',function(v){ MUTED=(v==='off'); try{ localStorage.setItem('iqra_muted_v1',MUTED?'1':'0'); }catch(e){} paintMute(); if(!MUTED) chime('ok'); });
+  pick('sRate',function(v){ applyRate(+v); chime('ok'); say('سرعة الصوت اتغيرت'); });
+  view.querySelector('#bReset').addEventListener('click',function(){
+    const b=this;
+    if(b.getAttribute('data-armed')!=='1'){ b.setAttribute('data-armed','1'); b.textContent='متأكد؟ دوس تاني'; return; }
+    try{
+      Object.keys(localStorage).forEach(function(k){ if(k.indexOf('iqra_')===0 && k!==THEME_KEY && k!==FS_KEY && k!==RATE_KEY) localStorage.removeItem(k); });
+    }catch(e){}
+    toast('التقدم اتصفّر'); location.reload();
+  });
+  view.querySelector('#bClearCache').addEventListener('click',function(){
+    const b=this;
+    if(b.getAttribute('data-armed')!=='1'){ b.setAttribute('data-armed','1'); b.textContent='متأكد؟ دوس تاني'; return; }
+    if(!('caches' in window)){ toast('المتصفح مش بيدعم'); return; }
+    caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }).then(function(){
+      try{ localStorage.setItem('iqra_offline_v1','0'); }catch(e){}
+      toast('اتمسح'); paintOfflineState();
+    });
+  });
+  function paintOfflineState(){
+    let done=false; try{ done=localStorage.getItem('iqra_offline_v1')==='1'; }catch(e){}
+    view.querySelector('#offState').textContent = done ? 'الأصوات والصور متنزّلة على الجهاز ✓' : 'لسه ما نزّلتش حاجة. التنزيل موجود في «عن المنصة».';
+  }
+  paintOfflineState();
+  view.querySelector('#verLine').textContent='اقرأ — نسخة التطبيق ٥٠، نسخة الكاش iqra-v21.';
+  say('الإعدادات');
+};
 /* ===== رجوع جوه المنصة ===== */
 (function(){
   try{
