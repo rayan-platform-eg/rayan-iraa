@@ -201,3 +201,21 @@ html.dark .big-letter{filter:brightness(1.35)}
 .link-eq b{color:var(--plum);font-size:46px}
 .link-eq span{color:var(--ink)}
 .opt.wide{grid-column:1/-1}
+
+/* video cards: never an empty box */
+.vthumb{position:relative;width:112px;height:63px;flex:0 0 auto;border:3px solid var(--ink);
+  border-radius:8px;overflow:hidden;display:block;background:var(--card)}
+.vthumb img{position:relative;z-index:2;width:100%;height:100%;object-fit:cover;display:block;border:0;border-radius:0;background:transparent;opacity:0;transition:opacity .15s}
+.vthumb.loaded img{opacity:1}
+.vph{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:5px;
+  font-weight:800;font-size:24px;line-height:1}
+.vph i{font-style:normal;font-size:17px}
+.vthumb.loaded .vph{display:none}
+.vthumb.ph0{background:#FBE3D6;color:#A33A2A}
+.vthumb.ph1{background:#DCEEE4;color:#1E4D3D}
+.vthumb.ph2{background:#E7F0FA;color:#1B4F7A}
+.vthumb.ph3{background:#F6E7D3;color:#8A5300}
+.vthumb.ph4{background:#F0E3EC;color:#6B2E5A}
+.vtxt{display:flex;flex-direction:column;gap:3px}
+.vtxt .vt{display:block;font-size:19px;font-weight:800}
+.vtxt .vc{display:block;font-size:15px;color:var(--ink-2)}

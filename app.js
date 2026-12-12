@@ -848,11 +848,22 @@ routes.videos=function(){
     '<div class="list">';
   VIDEOS.forEach(function(v,i){
     h+='<button class="card vid" data-i="'+i+'" style="width:100%;text-align:right;background:var(--card)">'+
-      '<img src="https://i.ytimg.com/vi/'+v[0]+'/hqdefault.jpg" alt="" loading="lazy">'+
-      '<div><div class="vt">'+v[1]+'</div><div class="vc">'+(v[2]||'')+'</div></div></button>';
+      '<span class="vthumb ph'+(i%5)+'">'+
+        '<span class="vph"><b>'+(v[1].trim().slice(0,2))+'</b><i>\u25b6</i></span>'+
+        '<img src="thumbs/'+v[0]+'.jpg" alt="" loading="lazy">'+
+      '</span>'+
+      '<span class="vtxt"><span class="vt">'+v[1]+'</span><span class="vc">'+(v[2]||'')+'</span></span></button>';
   });
   h+='</div>';
   view.appendChild(el('<div>'+h+'</div>'));
+  view.querySelectorAll('.vthumb').forEach(function(t){
+    var im=t.querySelector('img');
+    var fail=function(){ t.classList.remove('loaded'); };
+    if(im.complete && im.naturalWidth){ t.classList.add('loaded'); }
+    im.addEventListener('load',function(){ t.classList.add('loaded'); });
+    im.addEventListener('error',fail);
+    setTimeout(function(){ if(!(im.complete && im.naturalWidth)) fail(); },1000);
+  });
   view.querySelectorAll('.vid').forEach(function(b){
     b.addEventListener('click',function(){
       const v=VIDEOS[+b.dataset.i];
