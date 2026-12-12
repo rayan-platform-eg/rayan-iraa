@@ -451,7 +451,7 @@ function renderStep(it, title, idx, total, onDone){
   var body=stepShell(title, idx, total);
   var answered=false;
   function ok(){ if(answered) return; answered=true; chime('ok'); celebrate(UI.praise); setTimeout(onDone, 850); }
-  function bad(btn){ chime('bad'); say(UI.wrong); btn.classList.add('bad','shake'); setTimeout(function(){btn.classList.remove('bad','shake');},700); }
+  function bad(btn){ chime('bad'); say(UI.wrong); btn.classList.add('bad'); setTimeout(function(){btn.classList.remove('bad');},700); }
   if(it.kind==='card'){
     var v=it.video;
     body.appendChild(el('<div class="card lesson-card">'+
@@ -899,8 +899,8 @@ function itemDrill(st,backHash,backLabel){
           grid.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
           setTimeout(step,900);
         } else {
-          b.classList.add('bad','shake'); chime('bad'); say(UI.wrong);
-          setTimeout(()=>b.classList.remove('bad','shake'),700);
+          b.classList.add('bad'); chime('bad'); say(UI.wrong);
+          setTimeout(()=>b.classList.remove('bad'),700);
         }
       });
       grid.appendChild(b);
@@ -912,7 +912,7 @@ function itemDrill(st,backHash,backLabel){
 }
 function bindSay(){
   view.querySelectorAll('[data-say]').forEach(n=>{
-    n.addEventListener('pointerdown',()=>{ say(n.getAttribute('data-say')); n.classList.add('shake'); setTimeout(()=>n.classList.remove('shake'),420); });
+    n.addEventListener('pointerdown',()=>{ say(n.getAttribute('data-say')); n.classList.add('tap'); setTimeout(()=>n.classList.remove('tap'),180); });
   });
 }
 
@@ -1025,7 +1025,7 @@ function renderQuiz(cfg){
     b.addEventListener('click',()=>{
       if(cfg.type!=='pic') say(o);
       if(o===cfg.answer){
-        b.classList.add('ok'); chime('ok'); celebrate(UI.praise2);
+        b.classList.add('ok'); chime('ok'); toast('✔️ إجابة صحيحة',1200); celebrate(UI.praise);
         if(cfg.onPass) cfg.onPass();
         const after=wrap.querySelector('#after');
         after.innerHTML='';
@@ -1033,8 +1033,8 @@ function renderQuiz(cfg){
         nb.addEventListener('click',cfg.next); after.appendChild(nb);
         grid.querySelectorAll('.opt').forEach(x=>x.disabled=true);
       } else {
-        b.classList.add('bad','shake'); chime('bad'); say(UI.wrong);
-        setTimeout(()=>b.classList.remove('bad','shake'),700);
+        b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong);
+        setTimeout(()=>b.classList.remove('bad'),700);
         if(cfg.onFail) cfg.onFail();
       }
     });
@@ -1136,7 +1136,7 @@ routes.passage=function(pp){
       b.addEventListener('click',function(){
         say(o);
         if(o===q.opts[q.a]){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise2); qi++; setTimeout(askQ,900); }
-        else { b.classList.add('bad','shake'); chime('bad'); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad','shake'); },700); }
+        else { b.classList.add('bad'); chime('bad'); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad'); },700); }
       });
       grid.appendChild(b);
     });
@@ -1164,7 +1164,7 @@ routes.words=function(){
       b.addEventListener('click',()=>{
         say(o);
         if(o===w.w){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++; setTimeout(step,900); }
-        else { b.classList.add('bad','shake'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad','shake'),700); }
+        else { b.classList.add('bad'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
     });
@@ -1187,7 +1187,7 @@ routes.sentences=function(){
       const b=el('<button class="opt pic">'+twemoji(ic)+'</button>');
       b.addEventListener('click',()=>{
         if(ic===s.icon){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++; setTimeout(step,900); }
-        else { b.classList.add('bad','shake'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad','shake'),700); }
+        else { b.classList.add('bad'); chime('bad'); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
     });
@@ -1307,12 +1307,16 @@ routes.board=function(p){
     wrap.querySelector('#sb').style.width=Math.round(s.cov*100)+'%';
     const after=wrap.querySelector('#after'); after.innerHTML='';
     if(ok){
-      chime('ok'); celebrate(UI.praise);
+      chime('ok');
+      g.save(); g.fillStyle='#0B6B57'; g.textAlign='center'; g.textBaseline='middle';
+      g.font='700 380px "Cairo","Tajawal",Tahoma,sans-serif'; g.fillText(L.g, W/2, H/2+10); g.restore();
+      sayThen(UI.praise, L.name);
+      toast('✔️ إجابة صحيحة',1400);
       const key=L.id; P.board[key]=(P.board[key]||0)+1; save();
       after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ تمام!</h3><p>تغطية '+Math.round(s.cov*100)+'%</p></div>'));
       if(mode==='hw' && P.board[key]>=3){ after.appendChild(el('<div class="card" style="text-align:center"><h3>الواجب خلص 🎉</h3></div>')); }
     } else {
-      chime('bad'); say(UI.wrong); showMissing();
+      chime('bad'); say(UI.wrong); toast('✖ حاول تاني — شوف الشبح',1400); paintGhost();
       after.appendChild(el('<div class="card" style="text-align:center"><h3>قرّب أكتر من الشبح</h3><p>تغطية '+Math.round(s.cov*100)+'% — جرّب تاني</p></div>'));
     }
   });
@@ -1359,6 +1363,7 @@ routes.free=function(){
       '<button class="btn" id="bClear">🧽 امسح الكل</button>'+
       '<button class="btn primary" id="bHear">🔊 اسمع حرفك</button>'+
     '</div>'+
+    '<div class="row"><a class="btn amber" href="#/imla" data-say="إملاء">✍️ إملاء — اسمع الكلمة واكتبها</a></div>'+
     '<div class="lstrip" id="strip" hidden>'+letters+'</div>'+
     '<p class="muted" id="note" style="text-align:center">الرسم بيتحفظ لوحده</p></div>');
   view.appendChild(wrap);
@@ -1432,6 +1437,192 @@ routes.free=function(){
     if(strokes.length) say('رسمك رجع تاني');
     else say('اكتب أي حرف أو كلمة بإيدك');
   },300);
+};
+// وضع الإملاء: المنصة تنطق كلمة، المتعلم يكتبها على السبورة، وتتصحح بمطابقة الشكل
+routes.imla=function(){
+  setIns('اسمع الكلمة واكتبها');
+  var WORDS=(function(){
+    var src=(D.dictation&&D.dictation.items||[]).map(function(x){ return x.word||x.say; });
+    if(!src.length) src=(D.words||[]).map(function(x){ return x.w; });
+    src=src.filter(function(w){ return w && w.length>=2 && w.length<=7; });
+    src.sort(function(a,b){ return a.length-b.length; });
+    return src;
+  })();
+  var COLORS=['#14201C','#B3261E','#1B4B8F','#1F6B3A'];
+  var BG='#FFFFFF';
+  var session=[], si=0, stars=0, tries=0;
+  function pick5(){
+    var pool=WORDS.slice(), out=[];
+    var easy=pool.slice(0,Math.ceil(pool.length/2)), hard=pool.slice(Math.ceil(pool.length/2));
+    for(var i=0;i<2 && easy.length;i++) out.push(easy.splice(Math.floor(Math.random()*easy.length),1)[0]);
+    for(var j=0;j<3 && hard.length;j++) out.push(hard.splice(Math.floor(Math.random()*hard.length),1)[0]);
+    return out;
+  }
+  session=pick5();
+  view.innerHTML='';
+  var wrap=el('<div><h2 class="title">✍️ إملاء</h2>'+
+    '<div class="dbar"><span class="dday" id="imlaStep">١ من ٥</span><span class="dprog" id="imlaStars">⭐ ٠</span></div>'+
+    '<div class="score-bar"><i id="imlaBar" style="width:0%"></i></div>'+
+    '<div class="row"><button class="btn primary" id="bSayWord">🔊 اسمع الكلمة</button>'+
+    '<button class="btn" id="bShowWord">👁️ وريني الكلمة</button></div>'+
+    '<div class="board-wrap"><canvas id="cv" width="512" height="520"></canvas></div>'+
+    '<div class="pen-row">'+COLORS.map(function(c,i){
+      return '<button class="pen'+(i===0?' on':'')+'" data-c="'+c+'" data-say="قلم" style="background:'+c+'"></button>';
+    }).join('')+'<button class="pen er" id="bEr" data-say="مساحة">⌫</button></div>'+
+    '<div class="board-tools">'+
+      '<button class="btn" id="bUndo">↩️ تراجع</button>'+
+      '<button class="btn" id="bClear">🧽 امسح</button>'+
+      '<button class="btn primary" id="bCheck">✔️ صحّح</button>'+
+    '</div>'+
+    '<div id="imlaAfter"></div></div>');
+  view.appendChild(wrap);
+  var cv=wrap.querySelector('#cv'), g=cv.getContext('2d');
+  var W=512,H=520;
+  var color=COLORS[0], erasing=false, drawing=false, last=null, cur=null, strokes=[], ghostOn=false;
+  function bgFill(){ g.fillStyle=BG; g.fillRect(0,0,W,H); }
+  function drawStroke(st){
+    g.strokeStyle=st.c; g.fillStyle=st.c; g.lineWidth=st.w; g.lineCap='round'; g.lineJoin='round';
+    if(st.p.length===1){ g.beginPath(); g.arc(st.p[0][0],st.p[0][1],st.w/2,0,7); g.fill(); return; }
+    g.beginPath(); g.moveTo(st.p[0][0],st.p[0][1]);
+    for(var k=1;k<st.p.length;k++) g.lineTo(st.p[k][0],st.p[k][1]);
+    g.stroke();
+  }
+  function maskFor(word){
+    var m=document.createElement('canvas'); m.width=W; m.height=H;
+    var mg=m.getContext('2d');
+    mg.fillStyle='#000'; mg.textAlign='center'; mg.textBaseline='middle';
+    var size=300;
+    mg.font='700 '+size+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+    var wd=mg.measureText(word).width;
+    if(wd>W-60){ size=Math.floor(size*(W-60)/wd); mg.font='700 '+size+'px "IBM Plex Sans Arabic",Tahoma,sans-serif'; }
+    mg.fillText(word, W/2, H/2);
+    var d=mg.getImageData(0,0,W,H).data, pts=[];
+    for(var y=0;y<H;y+=4) for(var x=0;x<W;x+=4) if(d[(y*W+x)*4+3]>128) pts.push([x,y]);
+    return {pts:pts,size:size};
+  }
+  function paintGhost(word, strong){
+    var m=maskFor(word);
+    g.save();
+    g.fillStyle=strong?'#C9C2B2':'#E8E2D2';
+    g.textAlign='center'; g.textBaseline='middle';
+    g.font='700 '+m.size+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+    g.fillText(word, W/2, H/2);
+    g.restore();
+    return m;
+  }
+  function repaint(){ bgFill(); if(ghostOn) paintGhost(session[si], true); for(var i=0;i<strokes.length;i++) drawStroke(strokes[i]); }
+  function pos(e){ var r=cv.getBoundingClientRect(); return [ (e.clientX-r.left)*(W/r.width), (e.clientY-r.top)*(H/r.height) ]; }
+  cv.addEventListener('pointerdown',function(e){ cv.setPointerCapture(e.pointerId); drawing=true; var p=pos(e); last=p; cur={c: erasing?BG:color,w: erasing?46:14,p:[p]}; strokes.push(cur); drawStroke(cur); });
+  cv.addEventListener('pointermove',function(e){ if(!drawing||!cur) return; var p=pos(e); cur.p.push(p);
+    g.strokeStyle=cur.c; g.lineWidth=cur.w; g.lineCap='round'; g.lineJoin='round';
+    g.beginPath(); g.moveTo(last[0],last[1]); g.lineTo(p[0],p[1]); g.stroke(); last=p; });
+  function endStroke(){ drawing=false; cur=null; }
+  cv.addEventListener('pointerup',endStroke);
+  cv.addEventListener('pointercancel',endStroke);
+  wrap.querySelectorAll('.pen[data-c]').forEach(function(b){ b.addEventListener('click',function(){
+    color=b.getAttribute('data-c'); erasing=false;
+    wrap.querySelectorAll('.pen').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); }); });
+  wrap.querySelector('#bEr').addEventListener('click',function(){ erasing=true;
+    wrap.querySelectorAll('.pen').forEach(function(x){ x.classList.remove('on'); }); this.classList.add('on'); });
+  wrap.querySelector('#bUndo').addEventListener('click',function(){ if(!strokes.length) return; strokes.pop(); repaint(); });
+  wrap.querySelector('#bClear').addEventListener('click',function(){ strokes=[]; ghostOn=false; repaint(); wrap.querySelector('#imlaAfter').innerHTML=''; });
+  wrap.querySelector('#bShowWord').addEventListener('click',function(){ ghostOn=true; repaint(); say('دي الكلمة الصح'); });
+  wrap.querySelector('#bSayWord').addEventListener('click',function(){ say(session[si]); });
+  function score(){
+    var m=maskFor(session[si]);
+    var ink=document.createElement('canvas'); ink.width=W; ink.height=H;
+    var ig=ink.getContext('2d');
+    strokes.forEach(function(st){ ig.strokeStyle=st.c; ig.fillStyle=st.c; ig.lineWidth=st.w; ig.lineCap='round'; ig.lineJoin='round';
+      if(st.p.length===1){ ig.beginPath(); ig.arc(st.p[0][0],st.p[0][1],st.w/2,0,7); ig.fill(); return; }
+      ig.beginPath(); ig.moveTo(st.p[0][0],st.p[0][1]); for(var k=1;k<st.p.length;k++) ig.lineTo(st.p[k][0],st.p[k][1]); ig.stroke(); });
+    var d=ig.getImageData(0,0,W,H).data;
+    if(!m.pts.length) return {cov:0,out:1};
+    var covered=0;
+    m.pts.forEach(function(pt){
+      var hit=false;
+      for(var dy=-12;dy<=12&&!hit;dy+=6) for(var dx=-12;dx<=12&&!hit;dx+=6){
+        var xx=pt[0]+dx, yy=pt[1]+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue;
+        if(d[(yy*W+xx)*4+3]>60) hit=true; }
+      if(hit) covered++;
+    });
+    var inked=[];
+    for(var y=0;y<H;y+=6) for(var x=0;x<W;x+=6) if(d[(y*W+x)*4+3]>60) inked.push([x,y]);
+    var outside=0;
+    inked.forEach(function(pt){
+      var near=false;
+      for(var dy=-16;dy<=16&&!near;dy+=8) for(var dx=-16;dx<=16&&!near;dx+=8){
+        var xx=pt[0]+dx, yy=pt[1]+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue;
+        // check against mask quickly via maskFor data cached
+        if(maskAlpha[yy*W+xx]>128) near=true; }
+      if(!near) outside++;
+    });
+    return {cov:covered/m.pts.length, out: inked.length? outside/inked.length : 1};
+  }
+  var maskAlpha=null;
+  function buildMaskAlpha(word){
+    var m=document.createElement('canvas'); m.width=W; m.height=H;
+    var mg=m.getContext('2d');
+    mg.fillStyle='#000'; mg.textAlign='center'; mg.textBaseline='middle';
+    var size=300; mg.font='700 '+size+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+    var wd=mg.measureText(word).width;
+    if(wd>W-60){ size=Math.floor(size*(W-60)/wd); mg.font='700 '+size+'px "IBM Plex Sans Arabic",Tahoma,sans-serif'; }
+    mg.fillText(word, W/2, H/2);
+    maskAlpha=mg.getImageData(0,0,W,H).data;
+  }
+  function step(){
+    if(si>=session.length){ finish(); return; }
+    wrap.querySelector('#imlaStep').textContent=num(si+1)+' من '+num(session.length);
+    wrap.querySelector('#imlaBar').style.width=Math.round(si/session.length*100)+'%';
+    buildMaskAlpha(session[si]);
+    strokes=[]; ghostOn=false; repaint();
+    wrap.querySelector('#imlaAfter').innerHTML='';
+    setTimeout(function(){ say(session[si]); }, 300);
+  }
+  wrap.querySelector('#bCheck').addEventListener('click',function(){
+    if(!strokes.length){ say('اكتب الكلمة الأول'); return; }
+    var sc=score();
+    var ok=sc.cov>=0.34 && sc.out<=0.80;
+    var after=wrap.querySelector('#imlaAfter'); after.innerHTML='';
+    if(ok){
+      stars++; tries=0;
+      chime('ok'); celebrate(UI.praise);
+      wrap.querySelector('#imlaStars').textContent='⭐ '+num(stars);
+      after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ تمام!</h3><p>كتبت «'+session[si]+'» صح</p></div>'));
+      si++; setTimeout(step, 1200);
+    } else {
+      tries++;
+      chime('bad'); say(UI.wrong);
+      ghostOn=true; repaint();
+      after.appendChild(el('<div class="card" style="text-align:center"><h3>قرّب شوية</h3>'+
+        '<p>الكلمة الصح: <b style="font-size:30px">'+session[si]+'</b> — شوفها واكتبها تاني</p>'+
+        '<div class="row"><button class="btn primary" id="bRetry">جرّب تاني</button>'+
+        '<button class="btn" id="bSelfOk">أيوه كتبتها صح</button></div></div>'));
+      var rb=after.querySelector('#bRetry');
+      if(rb) rb.addEventListener('click',function(){ strokes=[]; ghostOn=false; repaint(); after.innerHTML=''; say(session[si]); });
+      var sb=after.querySelector('#bSelfOk');
+      if(sb) sb.addEventListener('click',function(){
+        stars++; tries=0; chime('ok');
+        wrap.querySelector('#imlaStars').textContent='⭐ '+num(stars);
+        after.innerHTML=''; si++; setTimeout(step,700);
+      });
+    }
+  });
+  function finish(){
+    wrap.querySelector('#imlaBar').style.width='100%';
+    var after=wrap.querySelector('#imlaAfter');
+    after.innerHTML='';
+    var starStr=''; for(var i=0;i<session.length;i++) starStr+=(i<stars?'⭐':'☆');
+    after.appendChild(el('<div class="card done-card"><div class="done-emoji">🎉</div>'+
+      '<h3 class="title" style="justify-content:center">خلصت الإملاء</h3>'+
+      '<div style="font-size:34px;text-align:center;letter-spacing:4px">'+starStr+'</div>'+
+      '<p style="text-align:center">'+num(stars)+' من '+num(session.length)+' كلمات صح</p>'+
+      '<div class="row"><button class="btn primary" id="bAgain">جرّب ٥ كلمات تانيين</button>'+
+      '<a class="btn" href="#/free">اللوح الفاضي</a></div></div>'));
+    chime('clap'); say('خلصت الإملاء');
+    var ag=after.querySelector('#bAgain');
+    if(ag) ag.addEventListener('click',function(){ go('#/imla'); });
+  }
+  step();
 };
 routes.exam=function(){
   setIns(UI.ins_exam);
