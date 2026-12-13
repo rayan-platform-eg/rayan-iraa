@@ -477,6 +477,8 @@ html{overflow-x:hidden;max-width:100%}
 /* أيقونات الواجهة SVG */
 .ui-ico{width:1em;height:1em;display:inline-block;vertical-align:-0.12em;margin:0 2px;flex:0 0 auto}
 .emo-wrap{display:inline-flex;align-items:center;gap:2px}
+.emo-pic{width:1em;height:1em;display:inline-block;vertical-align:-0.15em;object-fit:contain}
+.math-grp .emo-pic{letter-spacing:0}
 /* الأرقام في كروت الإحصاء: تتقلص لو المساحة ضيقة بدل ما تتقص */
 .numbox{min-width:0;overflow:hidden}
 .numbox b{font-size:clamp(20px,7vw,30px);line-height:1.15;white-space:nowrap;overflow:visible}

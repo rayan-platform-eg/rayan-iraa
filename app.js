@@ -98,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v58';
+const CACHE_NAME='iqra-v59';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -188,6 +188,11 @@ function chime(kind){
 }
 
 /* ===== أيقونات الواجهة: SVG مرسومة في الكود بدل الإيموجي ===== */
+const PIC_HEX = new Set(('1f319 1f31e 1f330 1f333 1f339 1f33d 1f33e 1f345 1f347 1f349 1f34b 1f34c 1f34e 1f35e 1f37d 1f381 1f389 1f392 1f3c5 1f3c6 1f3e0 1f3e1 1f3e5 1f3eb 1f402 1f408 1f411 1f413 1f414 1f418 1f41f 1f42a 1f434 1f438 1f441 1f442 1f453 1f455 1f456 1f45f 1f466 1f467 1f468 1f469 1f48a 1f4a1 1f4a7 1f4bc 1f4c4 1f4c5 1f4d6 1f4da 1f4fb 1f50a 1f511 1f512 1f514 1f522 1f56f 1f570 1f58a 1f5dd 1f682 1f68c 1f697 1f6aa 1f6b0 1f6bf 1f6cd 1f6cf 1f6d2 1f944 1f954 1f955 1f956 1f95a 1f95b 1f964 1f981 1f98c 1f992 1f9c4 1f9c5 1f9d2 1f9e2 1f9e5 1f9f9 1f9fa 1f9fc 1fa91 1faa5 1fad3 231a 2600 26bd 2702 2705 2708 2709 270b 270f 274c 27a1 2b05 2b50').split(' '));
+function picFor(ch){
+  var h=ch.codePointAt(0).toString(16);
+  return PIC_HEX.has(h) ? ('<img class="emo-pic" src="icons/'+h+'.svg" alt="">') : '';
+}
 const EMO_SVG = {
  '🔊':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9.5a3.5 3.5 0 010 5"/><path d="M18.5 7a7 7 0 010 10"/></svg>',
  '🏠':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>',
@@ -225,6 +230,9 @@ const EMO_SVG = {
  '←':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
  '→':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>',
  '↑':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>',
+ '⬆':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>',
+ '⬇':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15"/><path d="M6 13l6 6 6-6"/></svg>',
+ '🔗':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4 4 0 005.7 0l2.3-2.3a4 4 0 10-5.7-5.7L11 6.8"/><path d="M14 10.5a4 4 0 00-5.7 0L6 12.8a4 4 0 105.7 5.7l1.3-1.3"/></svg>',
  '↓':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15"/><path d="M6 13l6 6 6-6"/></svg>',
  '★':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.8z" fill="currentColor" stroke="none"/></svg>',
  '☆':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.8z"/></svg>',
@@ -246,13 +254,14 @@ function svgEmoji(root){
   const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
   nodes.forEach(function(n){
     var t=n.nodeValue||'', hit=false;
-    for(var ch of t){ if(EMO_SVG[ch]){ hit=true; break; } }
+    for(var ch of t){ if(EMO_SVG[ch]||picFor(ch)){ hit=true; break; } }
     if(!hit) return;
     var span=document.createElement('span');
     span.className='emo-wrap';
     var html='';
     for(var c of t){
       if(EMO_SVG[c]) html+=EMO_SVG[c];
+      else if(picFor(c)) html+=picFor(c);
       else html+= c.replace(/&/g,'&amp;').replace(/</g,'&lt;');
     }
     span.innerHTML=html;
