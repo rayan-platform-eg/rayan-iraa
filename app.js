@@ -56,6 +56,22 @@ function stageDone(id){
   if(id==='reading') return (P.drills.reading_words||0)>=D.words.length && (P.drills.reading_sent||0)>=D.sentences.length;
   return (P.drills[id]||0) >= D[id].length;
 }
+function testableStages(){
+  var out=[];
+  STAGE_ORDER.forEach(function(s){
+    var has=false;
+    if(s==='letters') has=(D.letters||[]).length>0;
+    else if(s==='shapes') has=(D.shapes||[]).length>0;
+    else if(s==='reading') has=((D.words||[]).length>0)||((D.sentences||[]).length>0);
+    else if(s==='dictation') has=(((D.dictation||{}).items)||[]).length>0;
+    else if(s==='fluency') has=(((D.fluency||{}).items)||[]).length>0;
+    else if(D[s] && D[s].items) has=D[s].items.length>0;
+    else if(D[s] && D[s].length) has=D[s].length>0;
+    if(has) out.push(s);
+  });
+  (D.math||[]).forEach(function(m){ if((m.items||[]).length) out.push(m.id); });
+  return out;
+}
 function stageComplete(id){ return stageDone(id) || !!((P.stageTests||{})[id]); }
 function mathLive(){ return D.math.filter(function(m){ return m.items.every(function(it){ return !!AUDIO[it.say]; }); }); }
 function mathAllDone(){ return D.math.every(function(s){ return (P.drills[s.id]||0)>=s.items.length || !!((P.stageTests||{})[s.id]); }); }
@@ -81,7 +97,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v53';
+const CACHE_NAME='iqra-v54';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -919,9 +935,8 @@ routes.progress=function(){
   var days=(P.days||[]).length;
   var lettersDone = 0;
   D.letters.forEach(function(L){ if(P.letters[L.id]) lettersDone++; });
-  var stagesDone=0, stagesTotal=STAGE_ORDER.length+D.math.length;
-  STAGE_ORDER.forEach(function(s){ if(P.stageTests && P.stageTests[s]) stagesDone++; });
-  D.math.forEach(function(s){ if(P.stageTests && P.stageTests[s.id]) stagesDone++; });
+  var ts=testableStages(), stagesTotal=ts.length, stagesDone=0;
+  ts.forEach(function(s){ if(P.stageTests && P.stageTests[s]) stagesDone++; });
   var rows=[
     [num(days), daysCap(days)+' من '+num(TOTAL_DAYS)],
     [num(correct), total? ('إجابة صح من '+num(total)) : 'لم تجب بعد'],
@@ -1411,7 +1426,9 @@ routes.badges=function(){
   list.forEach(function(pair){
     const b=pair[0], label=pair[1], sid=pair[2];
     const on=!!P.badges[b] || (sid==='__math' ? mathAllDone() : (sid==='__literacy' ? !!P.testPassed : stageComplete(sid)));
-    h+='<div class="badge'+(on?' on':'')+'" data-say="'+(on?'مبروك، حصلت على وسام '+label:'لم يزل مقفولًا، أكمل '+label)+'">'+
+    var bsay=(on?'مبروك، حصلت على وسام '+label:'لم يزل مقفولًا، أكمل '+label);
+    var sayAttr=AUDIO[bsay]?(' data-say="'+bsay+'"'):'';
+    h+='<div class="badge'+(on?' on':'')+'"'+sayAttr+'>'+
        icon('badge-'+b+'.svg','b-ico')+'<div class="b-lbl">'+label+'</div><div class="b-state">'+(on?'✔ '+UI.done:UI.locked)+'</div></div>';
   });
   h+='</div>';
