@@ -98,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v71';
+const CACHE_NAME='iqra-v75';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -109,6 +109,7 @@ function stopVoice(){
 }
 function say(text, opts){
   opts=opts||{};
+  try{ window.__lastSaid=text; }catch(e){}
   sayT=Date.now();
   if(MUTED){ mutedNotice(); return; }
   const file = AUDIO[text];
@@ -390,6 +391,7 @@ function render(){
   const parts=h.replace(/^#\//,'').split('/');
   const r=routes[parts[0]]||routes.home;
   view.innerHTML='';
+  LAST_INS='';
   r(parts.slice(1));
   try{ ensureNav(); }catch(e){}
   try{ svgEmoji(view); }catch(e){}
@@ -634,7 +636,7 @@ function stepShell(title, idx, total){
     (idx>0?'<div class="score-bar"><i style="width:'+Math.round(idx/Math.max(1,total)*100)+'%"></i></div>':'')+
     '<p class="quiz-ins" id="stepIns"></p>'+
     '<div class="row" style="margin:0 0 8px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button>'+
-    '<a class="btn" href="#/home">🏠 '+UI.home+'</a></div>'+
+    '<a class="btn" href="#/home" data-say="الرئيسية">🏠 '+UI.home+'</a></div>'+
     '<div id="stepBody"></div></div>'));
   var insEl=view.querySelector('#stepIns');
   if(insEl){
@@ -643,21 +645,41 @@ function stepShell(title, idx, total){
   }
   return view.querySelector('#stepBody');
 }
+var LAST_INS='';
+function speakStep(it, insText){
+  var q=it.say||'';
+  if(insText && AUDIO[insText] && insText!==LAST_INS){
+    LAST_INS=insText;
+    sayThen(insText, q, 300);
+    return;
+  }
+  say(q);
+}
+function insForStep(it, noVoice){
+  if(it.kind==='card') return 'اقرأ الدرس ثم اضغط التالي';
+  if(it.kind==='build') return 'ركّب الكلمة من الحروف';
+  if(it.kind==='drag') return 'اسحب الحروف وركّب الكلمة';
+  if(it.kind==='match') return 'وصّل كل حرف بما يناسبه';
+  if(it.kind==='pic') return 'استمع إلى الجملة ثم اختر الصورة';
+  if(it.kind==='wordpick') return 'اختر الكلمة الصحيحة للصورة';
+  var st=it.stage||'';
+  if(noVoice) return /^m_/.test(st) ? 'اقرأ المسألة ثم اختر الإجابة الصحيحة' : 'اقرأ السؤال ثم اختر الإجابة الصحيحة';
+  if(st==='letters') return 'استمع إلى اسم الحرف ثم اختر شكله';
+  if(st==='shapes') return 'استمع إلى السؤال ثم اختر الشكل الصحيح';
+  if(st==='harakat') return 'استمع إلى الحرف مع الحركة ثم اختر الإجابة الصحيحة';
+  if(/^m_/.test(st)) return 'استمع إلى المسألة ثم اختر الإجابة الصحيحة';
+  return 'استمع إلى السؤال ثم اختر الإجابة الصحيحة';
+}
 function renderStep(it, title, idx, total, onDone){
   window.IQRA_CURRENT = it;
   var body=stepShell(title, idx, total);
-  var insBox=view.querySelector('#stepIns');
-  if(insBox){
-    if(it.kind==='build') insBox.textContent='ركّب الكلمة من الحروف';
-    else if(it.kind==='drag') insBox.textContent='اسحب الحروف وركّب الكلمة';
-    else if(it.kind==='match') insBox.textContent='وصّل كل حرف بما يناسبه';
-  }
   var noVoice = !AUDIO[it.say||''];
+  var insBox=view.querySelector('#stepIns');
+  var insText=insForStep(it,noVoice);
+  if(insBox) insBox.textContent=insText;
   var rep=view.querySelector('#bReplay');
   if(noVoice){
     if(rep) rep.remove();
-    var insEl2=view.querySelector('#stepIns');
-    if(insEl2 && it.say) insEl2.textContent='اقرأ السؤال ثم اختر الإجابة الصحيحة';
   } else if(rep){
     rep.addEventListener('click',function(){ say(it.say||''); });
   }
@@ -695,7 +717,7 @@ function renderStep(it, title, idx, total, onDone){
           '<p class="vc">'+v[2]+'</p>':'')+
       '<div class="row"><button class="btn primary" id="bGo">'+UI.next+' ➜</button></div></div>'));
     body.querySelector('#bGo').addEventListener('click', ok);
-    say(it.say);
+    speakStep(it,insText);
     return;
   }
   if(it.kind==='build'){
@@ -714,7 +736,7 @@ function renderStep(it, title, idx, total, onDone){
       });
       poolEl.appendChild(b);
     });
-    setTimeout(function(){ say(it.say); },150);
+    speakStep(it,insText);
     return;
   }
   if(it.kind==='drag'){
@@ -769,7 +791,7 @@ function renderStep(it, title, idx, total, onDone){
         if(done) ok();
       } else { toast('✖ حاول مرة أخرى',1200); bad(slot); }
     }
-    setTimeout(function(){ say(it.say); },150);
+    speakStep(it,insText);
     return;
   }
   if(it.kind==='match'){
@@ -812,7 +834,7 @@ function renderStep(it, title, idx, total, onDone){
       });
       colL.appendChild(b);
     });
-    setTimeout(function(){ say(it.say); },150);
+    speakStep(it,insText);
     return;
   }
   var opts = it.opts.slice();
@@ -840,7 +862,7 @@ function renderStep(it, title, idx, total, onDone){
     });
     grid.appendChild(b);
   });
-  setTimeout(function(){ say(it.say); },150);
+  speakStep(it,insText);
 }
 /* ---------- شاشة اليوم ---------- */
 let TODAY=null;
@@ -1001,7 +1023,7 @@ routes.diag=function(){
         '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
         '<p class="sub" style="text-align:center">ستبدأ من يوم '+num(P.day)+' في المسار</p>'+
         '<div class="row"><a class="btn primary" href="#/today">▶️ ابدأ درس اليوم</a></div></div>'));
-      say('خلصنا. جاهز نبدأ درس اليوم؟');
+      say('انتهينا. هل تريد أن تبدأ درس اليوم؟');
       return;
     }
     var it=items[i];
