@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v37';
+const CACHE_NAME='iqra-v38';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -845,7 +845,7 @@ routes.home = function(){
   var todayCard = P.testPassed
     ? '<a class="today-card win" href="#/badges" data-say="مبروك، حصلت على وسام محو الأمية">'+
         '<span class="tc-top"><span class="tc-day">أنهيت الثلاثين يومًا والاختبار</span><span class="tc-play">🏅</span></span>'+
-        '<span class="tc-lbl">مبروك! خدت وسامك</span>'+
+        '<span class="tc-lbl">مبروك! حصلت على وسامك</span>'+
         '<span class="tc-stage">اضغط لعرض الوسام</span></a>'
     : allDays
     ? '<a class="today-card" href="#/finaltest" data-say="الاختبار الشامل">'+
