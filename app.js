@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v36';
+const CACHE_NAME='iqra-v37';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -483,7 +483,7 @@ function stepShell(title, idx, total){
   var insEl=view.querySelector('#stepIns');
   if(insEl){
     var key='ins_'+curDrillId;
-    insEl.textContent=(UI[key]&&UI[key]!==key)?UI[key]:'استمع السؤال، وبعدين اختر الإجابة الصح';
+    insEl.textContent=(UI[key]&&UI[key]!==key)?UI[key]:'استمع السؤال، وثم اختر الإجابة الصح';
   }
   return view.querySelector('#stepBody');
 }
@@ -690,7 +690,7 @@ routes.today=function(){
 function runToday(){
   if(TODAY.i>=TODAY.steps.length){ finishToday(); return; }
   var st=TODAY.steps[TODAY.i];
-  var label = st.phase==='review' ? 'مراجعة' : (st.phase==='learn' ? 'درس النهاردة' : (st.phase==='quiz' ? 'اختبار قصير' : 'تمرين'));
+  var label = st.phase==='review' ? 'مراجعة' : (st.phase==='learn' ? 'درس اليوم' : (st.phase==='quiz' ? 'اختبار قصير' : 'تمرين'));
   renderStep(st.it, 'اليوم '+num(TODAY.n)+' — '+label, TODAY.i+1, TODAY.steps.length, function(){
     if(st.it.kind!=='card'){
       TODAY.total++;
@@ -721,7 +721,7 @@ function finishToday(){
   view.appendChild(el('<div class="card done-card">'+
     '<div class="done-emoji">'+(lastDay?'🏆':'🎉')+'</div>'+
     '<h2 class="title" style="justify-content:center">'+(lastDay?'أنهيت الـ'+num(TOTAL_DAYS)+' يوم!':'أنهيت يوم '+num(d.n))+'</h2>'+
-    (lastDay?'<p class="lc-say" style="text-align:center">بقيت تعرف تقرا وتكتب، وفاضل الاختبار الشامل بس</p>':'')+
+    (lastDay?'<p class="lc-say" style="text-align:center">أصبحت تعرف تقرا وتكتب، وبقي الاختبار الشامل بس</p>':'')+
     '<div class="numrow">'+
       '<div class="numbox"><b>'+num(TODAY.correct)+'</b><span>إجابة صح النهاردة</span></div>'+
       '<div class="numbox"><b>'+num(todayAcc)+'٪</b><span>دقة النهاردة</span></div>'+
@@ -823,9 +823,9 @@ routes.diag=function(){
       view.appendChild(el('<div class="card done-card"><div class="done-emoji">🧭</div>'+
         '<h2 class="title" style="justify-content:center">مستواك: '+num(level)+'</h2>'+
         '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
-        '<p class="sub" style="text-align:center">هتبدأ من يوم '+num(P.day)+' في المسار</p>'+
-        '<div class="row"><a class="btn primary" href="#/today">▶️ ابدأ درس النهاردة</a></div></div>'));
-      say('خلصنا. جاهز نبدأ درس النهاردة؟');
+        '<p class="sub" style="text-align:center">ستبدأ من يوم '+num(P.day)+' في المسار</p>'+
+        '<div class="row"><a class="btn primary" href="#/today">▶️ ابدأ درس اليوم</a></div></div>'));
+      say('خلصنا. جاهز نبدأ درس اليوم؟');
       return;
     }
     var it=items[i];
@@ -843,24 +843,24 @@ routes.home = function(){
   for(var k=1;k<=TOTAL_DAYS;k++) dots+='<i class="'+(k<=done?'on':'')+'"></i>';
   var allDays = done>=TOTAL_DAYS;
   var todayCard = P.testPassed
-    ? '<a class="today-card win" href="#/badges" data-say="مبروك، خدت وسام محو الأمية">'+
-        '<span class="tc-top"><span class="tc-day">خلصت ال٣٠ يوم والاختبار</span><span class="tc-play">🏅</span></span>'+
+    ? '<a class="today-card win" href="#/badges" data-say="مبروك، حصلت على وسام محو الأمية">'+
+        '<span class="tc-top"><span class="tc-day">أنهيت الثلاثين يومًا والاختبار</span><span class="tc-play">🏅</span></span>'+
         '<span class="tc-lbl">مبروك! خدت وسامك</span>'+
-        '<span class="tc-stage">دوس تشوف الوسام</span></a>'
+        '<span class="tc-stage">اضغط لعرض الوسام</span></a>'
     : allDays
     ? '<a class="today-card" href="#/finaltest" data-say="الاختبار الشامل">'+
-        '<span class="tc-top"><span class="tc-day">خلصت ال٣٠ يوم</span><span class="tc-play">✅</span></span>'+
-        '<span class="tc-lbl">فاضل الاختبار الشامل</span>'+
-        '<span class="tc-stage">دوس تبدأ الاختبار</span></a>'
+        '<span class="tc-top"><span class="tc-day">أنهيت الثلاثين يومًا</span><span class="tc-play">✅</span></span>'+
+        '<span class="tc-lbl">بقي الاختبار الشامل</span>'+
+        '<span class="tc-stage">اضغط لبدء الاختبار</span></a>'
     : P.level
-    ? '<a class="today-card" href="#/today" data-say="درس النهاردة">'+
+    ? '<a class="today-card" href="#/today" data-say="درس اليوم">'+
         '<span class="tc-top"><span class="tc-day">اليوم '+num(day)+' من '+num(TOTAL_DAYS)+'</span>'+
         '<span class="tc-play">▶️</span></span>'+
-        '<span class="tc-lbl">درس النهاردة</span>'+
+        '<span class="tc-lbl">درس اليوم</span>'+
         '<span class="tc-stage">'+(STAGE_LABEL[d.stage]||'')+'</span></a>'
-    : '<a class="today-card" href="#/diag" data-say="يلا نعرف مستواك">'+
+    : '<a class="today-card" href="#/diag" data-say="لنعرف مستواك">'+
         '<span class="tc-top"><span class="tc-day">أول خطوة</span><span class="tc-play">🧭</span></span>'+
-        '<span class="tc-lbl">يلا نعرف مستواك</span>'+
+        '<span class="tc-lbl">لنعرف مستواك</span>'+
         '<span class="tc-stage">٣٧ سؤالًا سريعًا بالصوت</span></a>';
   var nums = '<div class="numrow">'+
       '<div class="numbox"><b>'+num(done)+'</b><span>'+daysCap(done)+'</span></div>'+
@@ -1168,9 +1168,9 @@ function readingHome(){
 }
 // قصص القراءة: نص طويل متدرج + أسئلة فهم
 routes.passages=function(){
-  setIns('اقرأ القصة وبعدين جاوب');
+  setIns('اقرأ القصة ثم أجب');
   view.innerHTML='';
-  var h='<h2 class="title">📖 قصص للقراءة</h2><p class="sub">اقرا القصة، بعدين جاوب على الأسئلة</p><div class="list">';
+  var h='<h2 class="title">📖 قصص للقراءة</h2><p class="sub">اقرأ القصة، ثم جاوب على الأسئلة</p><div class="list">';
   D.passages.forEach(function(ps,i){
     var done=P.drills['passage'+i]?' · ✔':'';
     h+='<a class="item" href="#/passage/'+i+'" data-say="'+ps.title+'">'+
@@ -1178,7 +1178,7 @@ routes.passages=function(){
   });
   h+='</div><div class="row"><a class="btn" href="#/reading">← رجوع</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
-  bindSay(); say('اقرأ القصة وبعدين جاوب');
+  bindSay(); say('اقرأ القصة ثم أجب');
 };
 routes.passage=function(pp){
   var i=+(pp&&pp[0])||0, ps=D.passages[i];
@@ -1188,7 +1188,7 @@ routes.passage=function(pp){
   view.innerHTML='';
   var wrap=el('<div><h2 class="title">📖 '+ps.title+'</h2>'+
     '<div class="card"><div class="passage">'+ps.text+'</div>'+
-    '<div class="row"><button class="btn primary" id="bRead">🔊 اسمع القصة</button></div></div>'+
+    '<div class="row"><button class="btn primary" id="bRead">🔊 استمع إلى القصة</button></div></div>'+
     '<div id="qbox"></div></div>');
   view.appendChild(wrap);
   wrap.querySelector('#bRead').addEventListener('click',function(){ say(ps.text); });
@@ -1198,8 +1198,8 @@ routes.passage=function(pp){
       P.drills['passage'+i]=1; save(); grantBadges();
       box.innerHTML='';
       box.appendChild(el('<div class="card done-card">'+
-        '<h3 class="title" style="justify-content:center">خلصت القصة</h3>'+
-        '<div class="row"><button class="btn primary" id="bNextP">القصة اللي بعدها ➜</button>'+
+        '<h3 class="title" style="justify-content:center">أنهيت القصة</h3>'+
+        '<div class="row"><button class="btn primary" id="bNextP">القصة التاليا ➜</button>'+
         '<a class="btn" href="#/passages">كل القصص</a></div></div>'));
       setTimeout(function(){ say(UI.praise); }, 1150);
       var nb=box.querySelector('#bNextP');
@@ -1284,7 +1284,7 @@ routes.badges=function(){
   list.forEach(function(pair){
     const b=pair[0], label=pair[1], sid=pair[2];
     const on=!!P.badges[b] || (sid==='__math' ? mathAllDone() : (sid==='__literacy' ? !!P.testPassed : stageComplete(sid)));
-    h+='<div class="badge'+(on?' on':'')+'" data-say="'+(on?'مبروك، خدت وسام '+label:'لسه مقفول، خلص '+label)+'">'+
+    h+='<div class="badge'+(on?' on':'')+'" data-say="'+(on?'مبروك، حصلت على وسام '+label:'لم يزل مقفولًا، أكمل '+label)+'">'+
        icon('badge-'+b+'.svg','b-ico')+'<div class="b-lbl">'+label+'</div><div class="b-state">'+(on?'✔ '+UI.done:UI.locked)+'</div></div>';
   });
   h+='</div>';
@@ -1400,11 +1400,11 @@ routes.board=function(p){
       sayThen(UI.praise, L.name);
       toast('✔️ إجابة صحيحة',1400);
       const key=L.id; P.board[key]=(P.board[key]||0)+1; save();
-      after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ تمام!</h3><p>تغطية '+Math.round(s.cov*100)+'%</p></div>'));
+      after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ حسنًا!</h3><p>تغطية '+Math.round(s.cov*100)+'%</p></div>'));
       if(mode==='hw' && P.board[key]>=3){ after.appendChild(el('<div class="card" style="text-align:center"><h3>الواجب خلص 🎉</h3></div>')); }
     } else {
       say(UI.wrong); toast('✖ حاول مرة أخرى — انظر الشبح',1400); paintGhost();
-      after.appendChild(el('<div class="card" style="text-align:center"><h3>قرّب أكتر من الشبح</h3><p>تغطية '+Math.round(s.cov*100)+'% — جرّب تاني</p></div>'));
+      after.appendChild(el('<div class="card" style="text-align:center"><h3>قرّب أكتر من الشبح</h3><p>تغطية '+Math.round(s.cov*100)+'% — حاول مرة أخرى</p></div>'));
     }
   });
   let showT=null;
@@ -1441,11 +1441,11 @@ routes.free=function(){
     '<div class="board-tools">'+
       '<button class="btn" id="bUndo">↩️ تراجع</button>'+
       '<button class="btn" id="bClear">🧽 امسح الكل</button>'+
-      '<button class="btn primary" id="bHear">🔊 اسمع حرفك</button>'+
+      '<button class="btn primary" id="bHear">🔊 استمع حرفك</button>'+
     '</div>'+
-    '<div class="row"><a class="btn amber" href="#/imla" data-say="إملاء">✍️ إملاء — اسمع الكلمة واكتبها</a></div>'+
+    '<div class="row"><a class="btn amber" href="#/imla" data-say="إملاء">✍️ إملاء — استمع الكلمة واكتبها</a></div>'+
     '<div class="lstrip" id="strip" hidden>'+letters+'</div>'+
-    '<p class="muted" id="note" style="text-align:center">الرسم بيتحفظ لوحده</p></div>');
+    '<p class="muted" id="note" style="text-align:center">الرسم يُحفظ لوحده</p></div>');
   view.appendChild(wrap);
   var cv=wrap.querySelector('#cv'), g=cv.getContext('2d');
   var W=512,H=560;
@@ -1543,7 +1543,7 @@ routes.imla=function(){
   var wrap=el('<div><h2 class="title">✍️ إملاء</h2>'+
     '<div class="dbar"><span class="dday" id="imlaStep">١ من ٥</span><span class="dprog" id="imlaStars">⭐ ٠</span></div>'+
     '<div class="score-bar"><i id="imlaBar" style="width:0%"></i></div>'+
-    '<div class="row"><button class="btn primary" id="bSayWord">🔊 اسمع الكلمة</button>'+
+    '<div class="row"><button class="btn primary" id="bSayWord">🔊 استمع الكلمة</button>'+
     '<button class="btn" id="bShowWord">👁️ وريني الكلمة</button></div>'+
     '<div id="imlaVerdict" class="imla-verdict" aria-live="polite"></div>'+
     '<div class="board-wrap"><canvas id="cv" width="512" height="520"></canvas></div>'+
@@ -1710,7 +1710,7 @@ routes.imla=function(){
     setTimeout(function(){ say(session[si]); }, 300);
   }
   wrap.querySelector('#bCheck').addEventListener('click',function(){
-    if(!strokes.length){ say('اكتب الكلمة الأول'); return; }
+    if(!strokes.length){ say('اكتب الكلمة أولًا'); return; }
     check();
   });
   function verdict(kind, text){
@@ -1731,7 +1731,7 @@ routes.imla=function(){
       toast('✔️ صح',1500);
       verdict('ok','✔️ صح');
       wrap.querySelector('#imlaStars').textContent='⭐ '+num(stars);
-      after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ تمام!</h3><p>كتبت «'+session[si]+'» صح</p></div>'));
+      after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ حسنًا!</h3><p>كتبت «'+session[si]+'» صح</p></div>'));
       afterVoice(function(){ si++; step(); }, 3400);
     } else {
       tries++;
@@ -1740,13 +1740,13 @@ routes.imla=function(){
       if(tries>=2){
         toast('✖ الصح: '+session[si],1900);
         verdict('bad','✖ الصح: '+session[si]);
-        after.appendChild(el('<div class="card" style="text-align:center"><h3>الصح هي «'+session[si]+'»</h3><p>هنكمّل للكلمة اللي بعدها</p></div>'));
+        after.appendChild(el('<div class="card" style="text-align:center"><h3>الصح هي «'+session[si]+'»</h3><p>سنكمل للكلمة التاليا</p></div>'));
         say(session[si]);
         afterVoice(function(){ tries=0; si++; step(); }, 3400);
       } else {
         toast('✖ غلط، حاول مرة أخرى',1800);
         verdict('bad','✖ غلط، حاول مرة أخرى');
-        after.appendChild(el('<div class="card" style="text-align:center"><h3>غلط، جرّب تاني</h3>'+
+        after.appendChild(el('<div class="card" style="text-align:center"><h3>غلط، حاول مرة أخرى</h3>'+
           '<p>الكلمة الصح: <b style="font-size:30px">'+session[si]+'</b></p></div>'));
         say(UI.wrong);
         afterVoice(function(){
@@ -1769,7 +1769,7 @@ routes.imla=function(){
       '<h3 class="title" style="justify-content:center">انتهيت من الإملاء</h3>'+
       '<div style="font-size:34px;text-align:center;letter-spacing:4px">'+starStr+'</div>'+
       '<p style="text-align:center">أجبت '+num(stars)+' من '+num(session.length)+' إجابة صحيحة</p>'+
-      '<div class="row"><button class="btn primary" id="bAgain">جرّب خمس كلمات أخرى</button>'+
+      '<div class="row"><button class="btn primary" id="bAgain">حاول خمس كلمات أخرى</button>'+
       '<a class="btn" href="#/free">السبورة</a></div></div>'));
     setTimeout(function(){ if(Date.now()-sayT>1400) say('أنهيت الإملاء'); }, 1150);
     var ag=after.querySelector('#bAgain');
@@ -1795,7 +1795,7 @@ routes.exam=function(){
      '<p><a href="#" data-ext="https://eaea.gov.eg/n/" data-ext-title="الهيئة العامة لتعليم الكبار">الموقع الرسمي للهيئة العامة لتعليم الكبار</a></p>'+
      '<p><a href="#" data-ext="https://eaea.gov.eg/n/?p=173" data-ext-title="استعلام عن النتيجة">استعلام عن النتيجة من موقع الهيئة</a></p>'+
      '<p><a href="#" data-ext="https://eaea.gov.eg/n/?p=7689" data-ext-title="المناهج التعليمية">المناهج التعليمية</a></p>'+
-     '<p class="muted">الدورات الامتحانية الأربع (يناير، أبريل، يوليو، أكتوبر)، وأصل بطاقة الرقم القومي السارية، ونظام الامتحان الفوري، ومدة إعلان النتيجة: من الدليل الاسترشادي الصادر عن الهيئة العامة لتعليم الكبار (مايو ٢٠٢٢). المستندات الإضافية مش معلنة على موقع الهيئة — اسأل الفرع.</p></div>';
+     '<p class="muted">الدورات الامتحانية الأربع (يناير، أبريل، يوليو، أكتوبر)، وأصل بطاقة الرقم القومي السارية، ونظام الامتحان الفوري، ومدة إعلان النتيجة: من الدليل الاسترشادي الصادر عن الهيئة العامة لتعليم الكبار (مايو ٢٠٢٢). المستندات الإضافية ليس مُعلنة على موقع الهيئة — اسأل الفرع.</p></div>';
   h+='<div class="row"><a class="btn amber" href="#/practice">'+UI.practice+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
   bindSay(); say(UI.ins_exam);
@@ -1805,7 +1805,7 @@ routes.practice=function(){
   let h='<h2 class="title">'+icon('ico-practice.svg','t-ico')+' '+UI.practice+'</h2><div class="list">';
   D.papers.forEach(p=>{
     h+='<a class="card" href="#/paper/'+p.id+'" style="text-decoration:none;display:block" data-say="'+p.title+'">'+
-       '<h3>'+p.title+'</h3><p>٤ أسئلة زي ورقة الهيئة: كوّن كلمة، رتّب جملة، اكتب اللي بتسمعه، موضوع تعبير.</p></a>';
+       '<h3>'+p.title+'</h3><p>٤ أسئلة مثل ورقة الهيئة: كوّن كلمة، رتّب جملة، اكتب الذي بتسمعه، موضوع تعبير.</p></a>';
   });
   h+='</div>';
   view.appendChild(el('<div>'+h+'</div>'));
@@ -1820,7 +1820,7 @@ routes.paper=function(p){
   paper.dictation.forEach(w=>steps.push({kind:'dictation',word:w}));
   steps.push({kind:'topic',topic:paper.topic,model:paper.model});
   function step(){
-    if(qi>=steps.length){ view.innerHTML=''; view.appendChild(el('<div><h2 class="title">'+paper.title+'</h2><div class="card" style="text-align:center"><h3>خلصت النموذج 🎉</h3></div><div class="row"><a class="btn primary" href="#/practice">نماذج تانية</a></div></div>')); return; }
+    if(qi>=steps.length){ view.innerHTML=''; view.appendChild(el('<div><h2 class="title">'+paper.title+'</h2><div class="card" style="text-align:center"><h3>أنهيت النموذج 🎉</h3></div><div class="row"><a class="btn primary" href="#/practice">نماذج مرة أخرىة</a></div></div>')); return; }
     const st=steps[qi];
     view.innerHTML='';
     if(st.kind==='build'||st.kind==='dictation'){
@@ -1829,7 +1829,7 @@ routes.paper=function(p){
       const blanks = letters.map(function(){return '<span class="blk"></span>';}).join('');
       const head = st.kind==='build'
         ? '<div class="word-card"><span class="w-ico">'+twemoji(st.icon)+'</span><span class="w-txt">'+blanks+'</span></div>'
-        : '<div class="card" style="text-align:center"><h3>اكتب اللي بتسمعه</h3><div class="blanks">'+blanks+'</div></div>';
+        : '<div class="card" style="text-align:center"><h3>اكتب الذي بتسمعه</h3><div class="blanks">'+blanks+'</div></div>';
       const pool=shuffle(letters.concat(distractors(word)));
       view.appendChild(el('<div><h2 class="title">'+(st.kind==='build'?'كوّن الكلمة':'إملاء')+'</h2>'+head+
         '<div id="built" style="font-size:46px;font-weight:800;text-align:center;min-height:64px;color:#1E4D3D"></div>'+
@@ -1864,8 +1864,8 @@ routes.paper=function(p){
       setTimeout(()=>say('رتّب الكلمات'),200);
     } else {
       view.appendChild(el('<div><h2 class="title">موضوع التعبير</h2>'+
-        '<div class="card"><h3>'+st.topic+'</h3><p>دي حاجة بتتكتب بالقلم على الورقة في الامتحان. اسمع النموذج:</p>'+
-        '<div class="row"><button class="btn primary" id="bM">🔊 اسمع النموذج</button></div>'+
+        '<div class="card"><h3>'+st.topic+'</h3><p>هذه شيء بتتكتب بالقلم على الورقة في الامتحان. استمع النموذج:</p>'+
+        '<div class="row"><button class="btn primary" id="bM">🔊 استمع النموذج</button></div>'+
         '<p class="muted">'+st.model+'</p></div><div class="row"><button class="btn amber" id="bNext">'+UI.next+' ➜</button></div></div>'));
       view.querySelector('#bM').addEventListener('click',()=>say(st.model));
       view.querySelector('#bNext').addEventListener('click',()=>{ qi++; step(); });
@@ -2055,22 +2055,22 @@ routes.about=function(){
    '<p>المسار مبني على ترتيب منهج «نور البيان في تعليم القراءة وترتيل القرآن» (نور محمد حقاني): الحروف بأصواتها، ثم الحركات، ثم المدود، ثم السكون، ثم التنوين، ثم الشدة، ثم القراءة المتصلة.</p>'+
    '<p>الأمثلة والتدريبات من إعداد المنصة على نفس ترتيب المنهج وبمفردات من الحياة اليومية.</p></div>'+
    '<div class="card" style="margin-top:12px"><h3>لمين المنصة</h3>'+
-   '<p>لكل واحد ما يعرفش يقرأ ولا يكتب، وخصوصًا اللي مش عنده وقت يروح فصل محو أمية. كل حاجة بالصوت والصورة، ومفيش تعليمات مكتوبة لازم تقراها.</p></div>'+
+   '<p>لكل من لا يعرف القراءة والكتابة، وخصوصًا الذي ليس لديه وقت يروح فصل محو أمية. كل شيء بالصوت والصورة، ولا يوجد تعليمات مكتوبة لازم تقراها.</p></div>'+
    '<div class="card" style="margin-top:12px"><h3>الصوت</h3>'+
-   '<p>كل الأصوات مسجّلة بصوت مصري. لو الصوت مش شغال، المنصة بتحاول تقرا بالصوت الموجود على الجهاز.</p></div>'+
+   '<p>كل الأصوات مسجّلة بصوت مصري. لو الصوت ليس شغال، المنصة كانت تحاول القراءة بصوت الجهاز.</p></div>'+
    '<div class="card" style="margin-top:12px"><h3>صور الكلمات</h3>'+
    '<p>رسومات Twemoji (CC-BY 4.0).</p></div>'+
    '<div class="card" style="margin-top:12px"><h3>على شاشة الموبايل</h3>'+
-   '<p>تقدر تحط المنصة أيقونة على شاشة جهازك وتفتحها زي أي تطبيق.</p>'+
+   '<p>تقدر تحط المنصة أيقونة على شاشة جهازك وتفتحها مثل أي تطبيق.</p>'+
    '<div class="row"><button class="btn primary" id="bInstall">📲 أضف على الشاشة</button></div>'+
    '<p class="muted" id="instNote" style="margin:8px 0 0"></p></div>'+
    '<div class="card" style="margin-top:12px"><h3>من غير نت</h3>'+
-   '<p>نزّل الأصوات والصور مرة واحدة على جهازك، وبعد كده المنصة تشتغل من غير إنترنت.</p>'+
+   '<p>نزّل الأصوات والصور مرة واحدة على جهازك، وبعد هكذا المنصة تشتغل من غير إنترنت.</p>'+
    '<div class="row"><button class="btn primary" id="bOffline">⬇️ نزّل للاستخدام من غير نت</button></div>'+
    '<div class="score-bar" style="margin-top:10px"><i id="offBar" style="width:0"></i></div>'+
-   '<p class="muted" id="offNote" style="margin:6px 0 0">لسه ما نزّلتش حاجة.</p></div>'+
+   '<p class="muted" id="offNote" style="margin:6px 0 0">لم يزل ما نزّلتش شيء.</p></div>'+
    '<div class="card" style="margin-top:12px"><h3>مهم</h3>'+
-   '<p>المنصة للتدريب. الوسام اللي بتاخده من المنصة مش امتحان رسمي، وامتحان الهيئة العامة لتعليم الكبار بتقدمه بنفسك في الفرع.</p></div></div>'));
+   '<p>المنصة للتدريب. الوسام الذي بتحصل علىه من المنصة ليس امتحان رسمي، وامتحان الهيئة العامة لتعليم الكبار بتقدمه بنفسك في الفرع.</p></div></div>'));
   const bIn=view.querySelector('#bInstall'), nIn=view.querySelector('#instNote');
   if(__a2hs){ bIn.addEventListener('click',async function(){ __a2hs.prompt(); try{ await __a2hs.userChoice; }catch(e){} __a2hs=null; }); }
   else {
@@ -2160,10 +2160,10 @@ routes.settings=function(){
       '<p class="muted" style="margin:8px 0 0">الكبير أوضح لكبار السن.</p></div>'+
     '<div class="card"><h3>الصوت</h3>'+seg('sSnd',[{v:'on',t:'🔊 مفتوح'},{v:'off',t:'🔇 مقفول'}],MUTED?'off':'on')+'</div>'+
     '<div class="card"><h3>سرعة الصوت</h3>'+seg('sRate',[{v:0.8,t:'بطيء'},{v:1,t:'عادي'},{v:1.2,t:'سريع'}],RATE)+'</div>'+
-    '<div class="card"><h3>التقدم</h3><p class="muted">بيتصفّر كل حاجة: الأيام، الإجابات، الأوسمة.</p>'+
+    '<div class="card"><h3>التقدم</h3><p class="muted">بيتصفّر كل شيء: الأيام، الإجابات، الأوسمة.</p>'+
       '<div class="row"><button class="btn" id="bReset">🔄 إعادة ضبط التقدم</button></div></div>'+
     '<div class="card"><h3>التنزيلات</h3><p class="muted" id="offState"></p>'+
-      '<div class="row"><button class="btn" id="bClearCache">🧹 امسح الكاش والتنزيلات</button></div></div>'+
+      '<div class="row"><button class="btn" id="bClearCache">🧹 امسح الذاكرة المؤقتة والتنزيلات</button></div></div>'+
     '<div class="card"><h3>عن النسخة</h3><p class="muted" id="verLine"></p></div>'+
     '</div>'));
   // ---- wiring
@@ -2182,7 +2182,7 @@ routes.settings=function(){
   pick('sRate',function(v){ applyRate(+v); chime('ok'); say('سرعة الصوت اتغيرت'); });
   view.querySelector('#bReset').addEventListener('click',function(){
     const b=this;
-    if(b.getAttribute('data-armed')!=='1'){ b.setAttribute('data-armed','1'); b.textContent='متأكد؟ دوس تاني'; return; }
+    if(b.getAttribute('data-armed')!=='1'){ b.setAttribute('data-armed','1'); b.textContent='متأكد؟ اضغط مرة أخرى'; return; }
     try{
       Object.keys(localStorage).forEach(function(k){ if(k.indexOf('iqra_')===0 && k!==THEME_KEY && k!==FS_KEY && k!==RATE_KEY) localStorage.removeItem(k); });
     }catch(e){}
@@ -2190,7 +2190,7 @@ routes.settings=function(){
   });
   view.querySelector('#bClearCache').addEventListener('click',function(){
     const b=this;
-    if(b.getAttribute('data-armed')!=='1'){ b.setAttribute('data-armed','1'); b.textContent='متأكد؟ دوس تاني'; return; }
+    if(b.getAttribute('data-armed')!=='1'){ b.setAttribute('data-armed','1'); b.textContent='متأكد؟ اضغط مرة أخرى'; return; }
     if(!('caches' in window)){ toast('المتصفح ليس بيدعم'); return; }
     caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }).then(function(){
       try{ localStorage.setItem('iqra_offline_v1','0'); }catch(e){}
@@ -2253,7 +2253,7 @@ function searchIndex(){
   if(SEARCH_IDX) return SEARCH_IDX;
   var out=[];
   [['الرئيسية','الصفحه الرئيسيه','#/home','🏠'],
-   ['درس النهاردة','خطة اليوم','#/today','▶️'],
+   ['درس اليوم','خطة اليوم','#/today','▶️'],
    ['تقدّمي','الاحصائيات وارقامي','#/progress','📊'],
    ['الأوسمة','الاوسمه والانجازات','#/badges','🏅'],
    ['وسامي','الوسام النهائي','#/cert','🎖️'],
@@ -2296,7 +2296,7 @@ function searchRow(e,i){
 function runSearch(q){
   var res=$('#sRes'); if(!res) return;
   var nq=normAr(q);
-  if(!nq){ res.innerHTML='<div class="sr-none">اكتب كلمة، أو دوس الميكروفون واتكلم</div>'; SEARCH_HITS=[]; return; }
+  if(!nq){ res.innerHTML='<div class="sr-none">اكتب كلمة، أو اضغط الميكروفون وتحدّث</div>'; SEARCH_HITS=[]; return; }
   var all=searchIndex(), hits=[];
   for(var i=0;i<all.length;i++){ if(all[i].n.indexOf(nq)>=0) hits.push(all[i]); }
   hits.sort(function(a,b){
@@ -2306,7 +2306,7 @@ function runSearch(q){
   });
   hits=hits.slice(0,24);
   SEARCH_HITS=hits;
-  if(!hits.length){ res.innerHTML='<div class="sr-none">مفيش حاجة بالاسم ده</div>'; return; }
+  if(!hits.length){ res.innerHTML='<div class="sr-none">لا يوجد شيء بالاسم هذا</div>'; return; }
   res.innerHTML=hits.map(searchRow).join('');
   res.querySelectorAll('.sr').forEach(function(b){
     b.addEventListener('click',function(){ openHit(SEARCH_HITS[+b.getAttribute('data-i')]); });
