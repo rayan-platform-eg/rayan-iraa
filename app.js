@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v34';
+const CACHE_NAME='iqra-v35';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -496,7 +496,7 @@ function renderStep(it, title, idx, total, onDone){
   }
   function bad(btn){
     if(answered && !it.noRetry) return;
-    chime('bad'); btn.classList.add('bad');
+    btn.classList.add('bad');
     if(it.noRetry){
       answered=true;
       var okB=[].slice.call(body.querySelectorAll('.opt')).filter(function(x){ return x.dataset.c==='1'; })[0];
@@ -534,7 +534,7 @@ function renderStep(it, title, idx, total, onDone){
       b.addEventListener('click',function(){
         say(nameOf(ch)); built+=ch; builtEl.textContent=built;
         if(built===it.word){ ok(); }
-        else if(built.length>=it.word.length){ chime('bad'); say(UI.wrong); setTimeout(function(){ built=''; builtEl.textContent=''; },700); }
+        else if(built.length>=it.word.length){ say(UI.wrong); setTimeout(function(){ built=''; builtEl.textContent=''; },700); }
       });
       poolEl.appendChild(b);
     });
@@ -725,7 +725,6 @@ function finishToday(){
       }).join('')+
     (lastDay?'<a class="btn amber" href="#/finaltest">🏅 '+UI.finaltest+'</a>':'')+
     '<a class="btn primary" href="#/home">🏠 '+UI.home+'</a></div></div>'));
-  chime('clap');
   if(lastDay && AUDIO['خلصت الـ٣٠ يوم']) say('خلصت الـ٣٠ يوم'); else say(UI.praise);
   TODAY=null;
 }
@@ -772,7 +771,7 @@ routes.test=function(p){
         '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
         '<div class="row"><a class="btn primary" href="#/home">🏠 '+UI.home+'</a>'+
         (pass?'':'<a class="btn" href="#/test/'+stage+'">🔁 '+UI.retry+'</a>')+'</div></div>'));
-      chime(pass?'clap':'bad'); say(pass?UI.praise:UI.wrong);
+      say(pass?UI.praise:UI.wrong);
       return;
     }
     var it=items[i];
@@ -962,7 +961,7 @@ function itemDrill(st,backHash,backLabel){
           grid.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
           setTimeout(step,900);
         } else {
-          b.classList.add('bad'); chime('bad'); say(UI.wrong);
+          b.classList.add('bad'); say(UI.wrong);
           setTimeout(()=>b.classList.remove('bad'),700);
         }
       });
@@ -975,7 +974,11 @@ function itemDrill(st,backHash,backLabel){
 }
 function bindSay(){
   view.querySelectorAll('[data-say]').forEach(n=>{
-    n.addEventListener('pointerdown',()=>{ say(n.getAttribute('data-say')); n.classList.add('tap'); setTimeout(()=>n.classList.remove('tap'),180); });
+    n.addEventListener('pointerdown',()=>{
+      const t=n.getAttribute('data-say')||'';
+      say(AUDIO[t]? t : (t.length<=4? nameOf(t) : t));
+      n.classList.add('tap'); setTimeout(()=>n.classList.remove('tap'),180);
+    });
   });
 }
 
@@ -1001,7 +1004,7 @@ function lettersGrid(){
   h+='</div>';
   view.appendChild(el('<div>'+h+'</div>'));
   view.querySelectorAll('.lcard').forEach(b=>b.addEventListener('click',()=>{
-    const i=+b.dataset.i; chime('ok'); say(D.letters[i].name);
+    const i=+b.dataset.i; say(D.letters[i].name);
   }));
   view.querySelectorAll('.lopen').forEach(b=>b.addEventListener('click',()=>{
     go('#/letter/'+b.dataset.open);
@@ -1018,7 +1021,7 @@ function shapesGrid(){
   h+='</div><div class="row"><a class="btn primary" href="#/stage/shapes/drill">🎯 '+UI.ins_drill+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
   view.querySelectorAll('.lcard').forEach(b=>b.addEventListener('click',()=>{
-    const i=+b.dataset.i; chime('ok'); say(D.letters[i].name);
+    const i=+b.dataset.i; say(D.letters[i].name);
   }));
   view.querySelectorAll('.lopen').forEach(b=>b.addEventListener('click',()=>{ go('#/shapes/'+b.dataset.open); }));
   say(UI.ins_shapes);
@@ -1087,7 +1090,7 @@ function renderQuiz(cfg){
   cfg.options.forEach(o=>{
     const b=el('<button class="opt'+(cfg.type==='pic'?' pic':'')+'">'+(cfg.type==='pic'?twemoji(o):o)+'</button>');
     b.addEventListener('click',()=>{
-      if(cfg.type!=='pic') say(o);
+      if(cfg.type!=='pic') say(nameOf(o));
       if(o===cfg.answer){
         b.classList.add('ok'); toast('✔️ إجابة صحيحة',1200);
         if(cfg.onPass) cfg.onPass();
@@ -1097,7 +1100,7 @@ function renderQuiz(cfg){
         nb.addEventListener('click',cfg.next); after.appendChild(nb);
         grid.querySelectorAll('.opt').forEach(x=>x.disabled=true);
       } else {
-        b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong);
+        b.classList.add('bad'); toast('✖ حاول تاني',1200); say(UI.wrong);
         setTimeout(()=>b.classList.remove('bad'),700);
         if(cfg.onFail) cfg.onFail();
       }
@@ -1185,7 +1188,7 @@ routes.passage=function(pp){
         '<h3 class="title" style="justify-content:center">خلصت القصة</h3>'+
         '<div class="row"><button class="btn primary" id="bNextP">القصة اللي بعدها ➜</button>'+
         '<a class="btn" href="#/passages">كل القصص</a></div></div>'));
-      chime('clap'); setTimeout(function(){ say(UI.praise); }, 1150);
+      setTimeout(function(){ say(UI.praise); }, 1150);
       var nb=box.querySelector('#bNextP');
       if(i+1<D.passages.length) nb.addEventListener('click',function(){ go('#/passage/'+(i+1)); });
       else nb.remove();
@@ -1201,7 +1204,7 @@ routes.passage=function(pp){
       b.addEventListener('click',function(){
         say(o);
         if(o===q.opts[q.a]){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1000); qi++; setTimeout(askQ,900); }
-        else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad'); },700); }
+        else { b.classList.add('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad'); },700); }
       });
       grid.appendChild(b);
     });
@@ -1229,7 +1232,7 @@ routes.words=function(){
       b.addEventListener('click',()=>{
         say(o);
         if(o===w.w){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1100); idx++; setTimeout(step,900); }
-        else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
+        else { b.classList.add('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
     });
@@ -1252,7 +1255,7 @@ routes.sentences=function(){
       const b=el('<button class="opt pic" aria-label="اختيار صورة">'+twemoji(ic)+'</button>');
       b.addEventListener('click',()=>{
         if(ic===s.icon){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1100); idx++; setTimeout(step,900); }
-        else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
+        else { b.classList.add('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
     });
@@ -1379,7 +1382,6 @@ routes.board=function(p){
     wrap.querySelector('#sb').style.width=Math.round(s.cov*100)+'%';
     const after=wrap.querySelector('#after'); after.innerHTML='';
     if(ok){
-      chime('ok');
       g.save(); g.fillStyle='#0B6B57'; g.textAlign='center'; g.textBaseline='middle';
       g.font='700 380px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText(L.g, W/2, H/2+10); g.restore();
       sayThen(UI.praise, L.name);
@@ -1388,7 +1390,7 @@ routes.board=function(p){
       after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ تمام!</h3><p>تغطية '+Math.round(s.cov*100)+'%</p></div>'));
       if(mode==='hw' && P.board[key]>=3){ after.appendChild(el('<div class="card" style="text-align:center"><h3>الواجب خلص 🎉</h3></div>')); }
     } else {
-      chime('bad'); say(UI.wrong); toast('✖ حاول تاني — شوف الشبح',1400); paintGhost();
+      say(UI.wrong); toast('✖ حاول تاني — شوف الشبح',1400); paintGhost();
       after.appendChild(el('<div class="card" style="text-align:center"><h3>قرّب أكتر من الشبح</h3><p>تغطية '+Math.round(s.cov*100)+'% — جرّب تاني</p></div>'));
     }
   });
@@ -1720,7 +1722,6 @@ routes.imla=function(){
       afterVoice(function(){ si++; step(); }, 3400);
     } else {
       tries++;
-      chime('bad');
       ghostOn=true; repaint();
       after.innerHTML='';
       if(tries>=2){
@@ -1753,7 +1754,7 @@ routes.imla=function(){
       '<p style="text-align:center">'+num(stars)+' من '+num(session.length)+' كلمات صح</p>'+
       '<div class="row"><button class="btn primary" id="bAgain">جرّب ٥ كلمات تانيين</button>'+
       '<a class="btn" href="#/free">السبورة</a></div></div>'));
-    chime('clap'); setTimeout(function(){ if(Date.now()-sayT>1400) say('خلصت الإملاء'); }, 1150);
+    setTimeout(function(){ if(Date.now()-sayT>1400) say('خلصت الإملاء'); }, 1150);
     var ag=after.querySelector('#bAgain');
     if(ag) ag.addEventListener('click',function(){ go('#/imla'); });
   }
@@ -1802,7 +1803,7 @@ routes.paper=function(p){
   paper.dictation.forEach(w=>steps.push({kind:'dictation',word:w}));
   steps.push({kind:'topic',topic:paper.topic,model:paper.model});
   function step(){
-    if(qi>=steps.length){ view.innerHTML=''; view.appendChild(el('<div><h2 class="title">'+paper.title+'</h2><div class="card" style="text-align:center"><h3>خلصت النموذج 🎉</h3></div><div class="row"><a class="btn primary" href="#/practice">نماذج تانية</a></div></div>')); chime('clap'); return; }
+    if(qi>=steps.length){ view.innerHTML=''; view.appendChild(el('<div><h2 class="title">'+paper.title+'</h2><div class="card" style="text-align:center"><h3>خلصت النموذج 🎉</h3></div><div class="row"><a class="btn primary" href="#/practice">نماذج تانية</a></div></div>')); return; }
     const st=steps[qi];
     view.innerHTML='';
     if(st.kind==='build'||st.kind==='dictation'){
@@ -1822,7 +1823,7 @@ routes.paper=function(p){
         b.addEventListener('click',()=>{
           say(nameOf(ch)); built+=ch; builtEl.textContent=built;
           if(built===word){ toast('✔️ إجابة صحيحة',1100); qi++; setTimeout(step,900); }
-          else if(built.length>=word.length){ chime('bad'); say(UI.wrong); setTimeout(()=>{built='';builtEl.textContent='';},700); }
+          else if(built.length>=word.length){ say(UI.wrong); setTimeout(()=>{built='';builtEl.textContent='';},700); }
         });
         poolEl.appendChild(b);
       });
@@ -1838,7 +1839,7 @@ routes.paper=function(p){
         b.addEventListener('click',()=>{ say(t); built.push(t); lineEl.textContent=built.join(' '); b.disabled=true; b.style.opacity='.45';
           if(built.length===st.tokens.length){
             if(built.join(' ')===answer){ toast('✔️ إجابة صحيحة',1100); say(answer); qi++; setTimeout(step,1400); }
-            else { chime('bad'); say(UI.wrong); setTimeout(()=>{built=[];lineEl.textContent='';poolEl.querySelectorAll('button').forEach(x=>{x.disabled=false;x.style.opacity='1';});},900); }
+            else { say(UI.wrong); setTimeout(()=>{built=[];lineEl.textContent='';poolEl.querySelectorAll('button').forEach(x=>{x.disabled=false;x.style.opacity='1';});},900); }
           }
         });
         poolEl.appendChild(b);
@@ -1879,7 +1880,7 @@ routes.finaltest=function(){
         '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
         '<div class="row"><a class="btn primary" href="#/cert">🏅 '+UI.cert+'</a>'+
         '<a class="btn" href="#/finaltest">🔁 '+UI.retry+'</a></div></div>'));
-      chime(pass?'clap':'bad'); say(pass?UI.test_pass:UI.test_fail);
+      say(pass?UI.test_pass:UI.test_fail);
       return;
     }
     var it=items[i];
@@ -2081,7 +2082,7 @@ routes.about=function(){
       offBar.style.width='100%';
       try{ localStorage.setItem('iqra_offline_v1','1'); }catch(e){}
       offNote.textContent='خلص التحميل ('+num(m.total)+' ملف'+(m.failed?(' — '+num(m.failed)+' فشل'):'')+'). المنصة تشتغل من غير نت ✓';
-      bOff.disabled=false; bOff.textContent='🔄 حدّث التحميل'; chime('clap'); setTimeout(function(){ say('خلص التحميل، المنصة تشتغل من غير نت'); }, 1150);
+      bOff.disabled=false; bOff.textContent='🔄 حدّث التحميل'; setTimeout(function(){ say('خلص التحميل، المنصة تشتغل من غير نت'); }, 1150);
     }
   });
   say(UI.ins_about);
