@@ -98,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v56';
+const CACHE_NAME='iqra-v57';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -1081,6 +1081,8 @@ routes.link = function(){
 };
 function itemDrill(st,backHash,backLabel){
   curDrillId=st.id;
+  var isMathStage=(D.math||[]).some(function(m){ return m.id===st.id; });
+  var testBtn=isMathStage?('<a class="btn amber" href="#/test/'+st.id+'">🎯 اختبار '+st.label+'</a>'):'';
   setIns(UI[st.ins]||UI.ins_math);
   let idx=0;
   function step(){
@@ -1091,7 +1093,7 @@ function itemDrill(st,backHash,backLabel){
         '<p class="sub" style="text-align:center">أحسنت، أجبت '+num(st.items.length)+' من '+num(st.items.length)+' إجابة صحيحة</p>'+
         stars(st.items.length,st.items.length)+
         '<div class="row"><a class="btn primary" href="'+backHash+'">'+backLabel+'</a>'+
-        '<button class="btn" id="again">'+UI.retry+'</button></div></div>'));
+        '<button class="btn" id="again">'+UI.retry+'</button>'+testBtn+'</div></div>'));
       view.querySelector('#again').addEventListener('click',()=>{ idx=0; step(); });
       say(UI.praise);
       return;
@@ -1100,6 +1102,7 @@ function itemDrill(st,backHash,backLabel){
     view.innerHTML='';
     view.appendChild(el('<div><div class="row" style="margin:0 0 10px">'+
       '<button class="btn" id="bReplay">🔊 '+UI.listen+'</button>'+
+      testBtn+
       '<a class="btn" href="'+backHash+'">← '+backLabel+'</a></div>'+
       '<div class="math-card">'+it.q+'</div>'+
       '<div class="opt-grid" id="opts"></div><div class="row" id="after"></div></div>'));
