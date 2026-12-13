@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v40';
+const CACHE_NAME='iqra-v41';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -1027,7 +1027,9 @@ function shapesGrid(){
   let h='<h2 class="title">'+icon('ico-shapes.svg','t-ico')+' '+UI.shapes+'</h2><div class="letters-grid">';
   D.letters.forEach((l,i)=>{
     h+='<div class="lcell"><button class="lcard" data-i="'+i+'" aria-label="'+l.name+'">'+l.forms[0]+'</button>'+
-       '<button class="lopen" data-open="'+i+'" aria-label="افتح الدرس">'+icon('ico-reading.svg','lo-ico')+'</button></div>';
+       '<button class="lopen" data-open="'+i+'" aria-label="افتح الدرس">'+
+        '<svg class="lo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V18c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v12.5"/></svg>'+
+      '</button></div>';
   });
   h+='</div><div class="row"><a class="btn primary" href="#/stage/shapes/drill">🎯 '+UI.ins_drill+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
