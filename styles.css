@@ -220,14 +220,14 @@ html.dark .big-letter{filter:brightness(1.35)}
 .tile.s-math{border-color:var(--ink)}
 .tile.s-math .t-lbl{color:var(--ink)}
 .m-ico{width:64px;height:64px;display:grid;place-items:center;font-size:38px;font-weight:800;
-  color:var(--brick);line-height:1}
+  color:var(--ink);line-height:1}
 .math-card{background:var(--card);border:5px solid var(--ink);border-radius:22px;padding:16px 10px;
   text-align:center;margin:0 0 14px;min-height:158px;display:flex;align-items:center;justify-content:center}
 .math-big{font-size:104px;font-weight:800;line-height:1}
 .math-eq{font-size:50px;font-weight:800;line-height:1.2}
-.math-eq b{color:var(--brick);font-size:56px;margin:0 6px}
+.math-eq b{color:var(--ink);font-size:56px;margin:0 6px}
 .math-eq.sm{font-size:38px}
-.math-ask{font-size:42px;font-weight:800;color:var(--brick)}
+.math-ask{font-size:42px;font-weight:800;color:var(--ink)}
 .math-grp{font-size:40px;line-height:1.25;letter-spacing:5px;word-break:break-word;max-width:100%;overflow-wrap:anywhere;overflow:hidden}
 .math-grp.sm{font-size:clamp(16px,6vw,28px);letter-spacing:2px}
 .opt.grp-opt{font-size:26px;line-height:1.35;letter-spacing:1px;padding:6px}
