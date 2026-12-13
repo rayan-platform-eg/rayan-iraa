@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v30';
+const CACHE_NAME='iqra-v31';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -170,15 +170,8 @@ function twemoji(cp,cls){ return '<img class="'+(cls||'')+'" src="icons/'+cp+'.s
 function toast(msg,ms){ const t=$('#toast'); t.innerHTML='<div class="t-in">'+msg+'</div>'; t.classList.add('show');
   clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms||1600); }
 function celebrate(text){
-  chime('clap');
-  if(text) setTimeout(function(){ if(Date.now()-sayT>1400) say(text); }, 1150);
-  const f=$('#fx');
-  let h='<div class="pop">🎉</div>';
-  const em=['⭐','✨','🌟','🎊'];
-  for(let i=0;i<7;i++){
-    h+='<span class="spark" style="left:'+(8+Math.random()*80)+'%;bottom:12%;animation-delay:'+(i*40)+'ms">'+em[i%em.length]+'</span>';
-  }
-  f.innerHTML=h; setTimeout(()=>f.innerHTML='',1000);
+  // مفيش أنيميشن احتفالي ولا أصوات احتفال. الوسام بيتقال بالكلام بس.
+  if(text) setTimeout(function(){ if(Date.now()-sayT>1400) say(text); }, 400);
 }
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function stars(n,total){
@@ -498,7 +491,7 @@ function renderStep(it, title, idx, total, onDone){
     if(onDone) onDone(okFlag!==false);
   }
   function ok(){ if(answered) return; answered=true;
-    chime('ok'); toast('✔️ إجابة صحيحة',1100); celebrate(''); say(UI.praise);
+    toast('✔️ إجابة صحيحة',1200);
     afterVoice(function(){ adv(true); }, 3200);
   }
   function bad(btn){
@@ -595,7 +588,7 @@ function renderStep(it, title, idx, total, onDone){
       if(b.dataset.ch===parts[i]){
         slot.textContent=b.dataset.ch; slot.dataset.filled='1'; slot.classList.add('on');
         b.dataset.used='1'; b.style.visibility='hidden';
-        chime('ok'); toast('✔️ حرف صح',800);
+        toast('✔️ حرف صح',900);
         var done=Array.prototype.every.call(slotsEl.children,function(x){ return x.dataset.filled; });
         if(done) ok();
       } else { toast('✖ حاول تاني',1200); bad(slot); }
@@ -637,7 +630,7 @@ function renderStep(it, title, idx, total, onDone){
           ln.setAttribute('stroke','#1F6B3A'); ln.setAttribute('stroke-width','7'); ln.setAttribute('stroke-linecap','round');
           svg.appendChild(ln);
           sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done');
-          sel=null; left++; chime('ok'); toast('✔️ وصلة صح',900); say(w);
+          sel=null; left++; toast('✔️ وصلة صح',900); say(w);
           if(left===pairs.length) ok();
         } else { toast('✖ حاول تاني',1200); bad(b); }
       });
@@ -964,7 +957,7 @@ function itemDrill(st,backHash,backLabel){
       const b=el('<button class="opt'+(o.charAt(0)==='<'?' grp-opt':'')+'">'+o+'</button>');
       b.addEventListener('click',()=>{
         if(o===it.opts[it.a]){
-          b.classList.add('ok'); chime('ok'); celebrate(UI.praise); idx++;
+          b.classList.add('ok'); idx++;
           grid.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
           setTimeout(step,900);
         } else {
@@ -1095,7 +1088,7 @@ function renderQuiz(cfg){
     b.addEventListener('click',()=>{
       if(cfg.type!=='pic') say(o);
       if(o===cfg.answer){
-        b.classList.add('ok'); chime('ok'); toast('✔️ إجابة صحيحة',1200); celebrate(UI.praise);
+        b.classList.add('ok'); toast('✔️ إجابة صحيحة',1200);
         if(cfg.onPass) cfg.onPass();
         const after=wrap.querySelector('#after');
         after.innerHTML='';
@@ -1206,7 +1199,7 @@ routes.passage=function(pp){
       var b=el('<button class="opt">'+o+'</button>');
       b.addEventListener('click',function(){
         say(o);
-        if(o===q.opts[q.a]){ b.classList.add('ok'); chime('ok'); celebrate(UI.praise2); qi++; setTimeout(askQ,900); }
+        if(o===q.opts[q.a]){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1000); qi++; setTimeout(askQ,900); }
         else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad'); },700); }
       });
       grid.appendChild(b);
@@ -1234,7 +1227,7 @@ routes.words=function(){
       const b=el('<button class="opt">'+o+'</button>');
       b.addEventListener('click',()=>{
         say(o);
-        if(o===w.w){ b.classList.add('ok'); chime('ok'); toast('✔️ إجابة صحيحة',1100); celebrate(UI.praise); idx++; setTimeout(step,900); }
+        if(o===w.w){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1100); idx++; setTimeout(step,900); }
         else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
@@ -1257,7 +1250,7 @@ routes.sentences=function(){
     shuffle([s.icon].concat(others)).forEach(ic=>{
       const b=el('<button class="opt pic" aria-label="اختيار صورة">'+twemoji(ic)+'</button>');
       b.addEventListener('click',()=>{
-        if(ic===s.icon){ b.classList.add('ok'); chime('ok'); toast('✔️ إجابة صحيحة',1100); celebrate(UI.praise); idx++; setTimeout(step,900); }
+        if(ic===s.icon){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1100); idx++; setTimeout(step,900); }
         else { b.classList.add('bad'); chime('bad'); toast('✖ حاول تاني',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
@@ -1713,7 +1706,7 @@ routes.imla=function(){
     var after=wrap.querySelector('#imlaAfter'); after.innerHTML='';
     if(ok){
       stars++; tries=0;
-      chime('ok'); toast('✔️ صح',1400); celebrate(''); say(UI.praise);
+      toast('✔️ صح',1500);
       verdict('ok','✔️ صح');
       wrap.querySelector('#imlaStars').textContent='⭐ '+num(stars);
       after.appendChild(el('<div class="card" style="text-align:center"><h3>✔️ تمام!</h3><p>كتبت «'+session[si]+'» صح</p></div>'));
@@ -1821,7 +1814,7 @@ routes.paper=function(p){
         const b=el('<button class="btn">'+ch+'</button>');
         b.addEventListener('click',()=>{
           say(nameOf(ch)); built+=ch; builtEl.textContent=built;
-          if(built===word){ chime('ok'); celebrate(UI.praise); qi++; setTimeout(step,900); }
+          if(built===word){ toast('✔️ إجابة صحيحة',1100); qi++; setTimeout(step,900); }
           else if(built.length>=word.length){ chime('bad'); say(UI.wrong); setTimeout(()=>{built='';builtEl.textContent='';},700); }
         });
         poolEl.appendChild(b);
@@ -1837,7 +1830,7 @@ routes.paper=function(p){
         const b=el('<button class="btn">'+t+'</button>');
         b.addEventListener('click',()=>{ say(t); built.push(t); lineEl.textContent=built.join(' '); b.disabled=true; b.style.opacity='.45';
           if(built.length===st.tokens.length){
-            if(built.join(' ')===answer){ chime('ok'); celebrate(UI.praise); say(answer); qi++; setTimeout(step,1400); }
+            if(built.join(' ')===answer){ toast('✔️ إجابة صحيحة',1100); say(answer); qi++; setTimeout(step,1400); }
             else { chime('bad'); say(UI.wrong); setTimeout(()=>{built=[];lineEl.textContent='';poolEl.querySelectorAll('button').forEach(x=>{x.disabled=false;x.style.opacity='1';});},900); }
           }
         });
