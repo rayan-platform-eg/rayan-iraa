@@ -1809,10 +1809,10 @@ routes.imla=function(){
   }
   session=pick5();
   view.innerHTML='';
-  var wrap=el('<div><h2 class="title">✍️ إملاء</h2>'+
+  var wrap=el('<div><h2 class="title">✍️ إملاء <span class="imla-star" id="imlaStars">⭐ ٠</span></h2>'+
     '<p class="quiz-ins" id="imlaIns">'+UI.ins_dictation+'</p>'+
     '<div class="row" style="margin:0 0 8px"><button class="btn" id="bImlaIns">🔊 اسمع التعليمات</button></div>'+
-    '<div class="dbar"><span class="dday" id="imlaStep">١ من ٥</span><span class="dprog" id="imlaStars">⭐ ٠</span></div>'+
+    '<div class="dbar"><span class="dday" id="imlaStep">١ من ٥</span></div>'+
     '<div class="score-bar"><i id="imlaBar" style="width:0%"></i></div>'+
     '<div class="row"><button class="btn primary" id="bSayWord">🔊 استمع إلى الكلمة</button>'+
     '<button class="btn" id="bShowWord">👁️ اعرض الكلمة</button></div>'+
@@ -2714,10 +2714,14 @@ render();
 setTimeout(function(){ try{ grantBadges(); }catch(e){} }, 400);
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(function(reg){
+    function inProgress(){
+      return /^#\/(finaltest|test|diag|stage|today|imla|letter|words|passages|passage|math)/.test(location.hash||'');
+    }
     function bar(worker){
       var b=document.getElementById('swUpd');
       if(!b){ return; }
       b.style.display='block';
+      b.textContent = inProgress() ? 'فيه نسخة جديدة — اضغط للتحديث بعد ما تخلص' : 'فيه نسخة جديدة — اضغط للتحديث';
       b.onclick=function(){ try{ worker.postMessage({type:'SKIP_WAITING'}); }catch(e){} b.textContent='جاري التحديث…'; };
     }
     if(reg.waiting) bar(reg.waiting);
@@ -2729,8 +2733,7 @@ if('serviceWorker' in navigator){
     var reloaded=false;
     navigator.serviceWorker.addEventListener('controllerchange',function(){
       if(reloaded) return;
-      var hh=location.hash||'';
-      if(/^#\/(finaltest|test|diag)/.test(hh)){ var b=document.getElementById('swUpd'); if(b){ b.style.display='block'; b.textContent='فيه نسخة جديدة — اضغط للتحديث بعد ما تخلص'; } return; }
+      if(inProgress()){ var b=document.getElementById('swUpd'); if(b){ b.style.display='block'; b.textContent='فيه نسخة جديدة — اضغط للتحديث بعد ما تخلص'; } return; }
       reloaded=true; location.reload();
     });
     setInterval(function(){ try{ reg.update(); }catch(e){} }, 60000);

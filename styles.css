@@ -641,3 +641,7 @@ button,input,select,textarea{color:inherit;font-family:inherit}
 /* شريط العدّاد في الإملاء على سطر واحد */
 .dbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap}
 .dbar .dday,.dbar .dprog{white-space:nowrap}
+
+/* علامات الحساب: رموز نصية بخط التطبيق، مش إيموجي ملوّن */
+.math-eq b,.math-ask{font-family:inherit;font-variant-emoji:text;-webkit-font-feature-settings:normal}
+.imla-star{font-size:22px;margin-inline-start:10px;color:var(--ink);white-space:nowrap}
