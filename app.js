@@ -429,7 +429,13 @@ function ensureNav(){
   });
   v.appendChild(row);
 }
+var VIEW_SESSION=0;
+function later(fn, ms){
+  var mine=VIEW_SESSION;
+  return setTimeout(function(){ if(mine!==VIEW_SESSION) return; try{ fn(); }catch(e){} }, ms);
+}
 function render(){
+  VIEW_SESSION++;   // أي تنقل بيلغي أي مؤقت قديم
   const h=location.hash||'#/home';
   const parts=h.replace(/^#\//,'').split('/');
   const r=routes[parts[0]]||routes.home;
@@ -751,7 +757,7 @@ function renderStep(it, title, idx, total, onDone){
       return;
     }
     toast('✖ حاول مرة أخرى',1200); say(UI.wrong);
-    setTimeout(function(){btn.classList.remove('bad');},700);
+    later(function(){btn.classList.remove('bad');},700);
   }
   if(it.kind==='card'){
     var v=it.video;
@@ -1258,10 +1264,10 @@ function itemDrill(st,backHash,backLabel){
           b.classList.add('ok'); revealQ(); idx++;
           toast('✔️ إجابة صحيحة',1000);
           grid.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
-          setTimeout(step,900);
+          later(step,900);
         } else {
           b.classList.add('bad'); toast('✖ إجابة غير صحيحة — حاول مرة أخرى',1500); say(UI.wrong);
-          setTimeout(()=>b.classList.remove('bad'),700);
+          later(()=>b.classList.remove('bad'),700);
         }
       });
       grid.appendChild(b);
@@ -1414,7 +1420,7 @@ function renderQuiz(cfg){
         grid.querySelectorAll('.opt').forEach(x=>x.disabled=true);
       } else {
         b.classList.add('bad'); toast('✖ حاول مرة أخرى',1200); say(UI.wrong);
-        setTimeout(()=>b.classList.remove('bad'),700);
+        later(()=>b.classList.remove('bad'),700);
         if(cfg.onFail) cfg.onFail();
       }
     });
@@ -1534,8 +1540,8 @@ routes.passage=function(pp){
       var b=el('<button class="opt">'+o+'</button>');
       b.addEventListener('click',function(){
         say(o);
-        if(o===q.opts[q.a]){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1000); qi++; setTimeout(askQ,900); }
-        else { b.classList.add('bad'); toast('✖ حاول مرة أخرى',1200); say(UI.wrong); setTimeout(function(){ b.classList.remove('bad'); },700); }
+        if(o===q.opts[q.a]){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1000); qi++; later(askQ,900); }
+        else { b.classList.add('bad'); toast('✖ حاول مرة أخرى',1200); say(UI.wrong); later(function(){ b.classList.remove('bad'); },700); }
       });
       grid.appendChild(b);
     });
@@ -1563,8 +1569,8 @@ routes.words=function(){
       const b=el('<button class="opt">'+o+'</button>');
       b.addEventListener('click',()=>{
         say(o);
-        if(o===w.w){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1100); idx++; setTimeout(step,900); }
-        else { b.classList.add('bad'); toast('✖ حاول مرة أخرى',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
+        if(o===w.w){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1100); idx++; later(step,900); }
+        else { b.classList.add('bad'); toast('✖ حاول مرة أخرى',1200); say(UI.wrong); later(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
     });
@@ -1590,8 +1596,8 @@ routes.sentences=function(){
     shuffle([s.icon].concat(others)).forEach(ic=>{
       const b=el('<button class="opt pic" aria-label="اختيار صورة">'+twemoji(ic)+'</button>');
       b.addEventListener('click',()=>{
-        if(ic===s.icon){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1100); idx++; setTimeout(step,900); }
-        else { b.classList.add('bad'); toast('✖ حاول مرة أخرى',1200); say(UI.wrong); setTimeout(()=>b.classList.remove('bad'),700); }
+        if(ic===s.icon){ b.classList.add('ok'); toast('✔️ إجابة صحيحة',1100); idx++; later(step,900); }
+        else { b.classList.add('bad'); toast('✖ حاول مرة أخرى',1200); say(UI.wrong); later(()=>b.classList.remove('bad'),700); }
       });
       grid.appendChild(b);
     });
@@ -2189,7 +2195,7 @@ routes.paper=function(p){
         const b=el('<button class="btn">'+ch+'</button>');
         b.addEventListener('click',()=>{
           say(nameOf(ch)); built+=ch; builtEl.textContent=built;
-          if(built===word){ toast('✔️ إجابة صحيحة',1100); qi++; setTimeout(step,900); }
+          if(built===word){ toast('✔️ إجابة صحيحة',1100); qi++; later(step,900); }
           else if(built.length>=word.length){ say(UI.wrong); setTimeout(()=>{built='';builtEl.textContent='';},700); }
         });
         poolEl.appendChild(b);
@@ -2205,7 +2211,7 @@ routes.paper=function(p){
         const b=el('<button class="btn">'+t+'</button>');
         b.addEventListener('click',()=>{ say(t); built.push(t); lineEl.textContent=built.join(' '); b.disabled=true; b.style.opacity='.45';
           if(built.length===st.tokens.length){
-            if(built.join(' ')===answer){ toast('✔️ إجابة صحيحة',1100); say(answer); qi++; setTimeout(step,1400); }
+            if(built.join(' ')===answer){ toast('✔️ إجابة صحيحة',1100); say(answer); qi++; later(step,1400); }
             else { say(UI.wrong); setTimeout(()=>{built=[];lineEl.textContent='';poolEl.querySelectorAll('button').forEach(x=>{x.disabled=false;x.style.opacity='1';});},900); }
           }
         });
