@@ -2497,6 +2497,7 @@ paintMute();
   b.addEventListener('click',()=>{
     MUTED=!MUTED;
     try{ localStorage.setItem('iqra_muted_v1',MUTED?'1':'0'); }catch(e){}
+    if(MUTED){ CHAIN=null; stopVoice(); }
     paintMute();
     if(!MUTED){ chime('ok'); }
   });
@@ -2553,7 +2554,7 @@ routes.settings=function(){
   }
   pick('sTheme',function(v){ try{ localStorage.setItem(THEME_KEY,v); }catch(e){} applyTheme(v); chime('ok'); say(v==='dark'?'الوضع الليلي':'الوضع النهاري'); });
   pick('sFS',function(v){ applyFS(+v); chime('ok'); say('حجم الخط اتغير'); });
-  pick('sSnd',function(v){ MUTED=(v==='off'); try{ localStorage.setItem('iqra_muted_v1',MUTED?'1':'0'); }catch(e){} paintMute(); if(!MUTED) chime('ok'); });
+  pick('sSnd',function(v){ MUTED=(v==='off'); try{ localStorage.setItem('iqra_muted_v1',MUTED?'1':'0'); }catch(e){} if(MUTED){ CHAIN=null; stopVoice(); } paintMute(); if(!MUTED) chime('ok'); });
   pick('sRate',function(v){ applyRate(+v); chime('ok'); say('سرعة الصوت اتغيرت'); });
   view.querySelector('#bReset').addEventListener('click',function(){
     const b=this;
