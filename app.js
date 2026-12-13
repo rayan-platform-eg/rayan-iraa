@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v32';
+const CACHE_NAME='iqra-v33';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -1298,7 +1298,7 @@ routes.board=function(p){
   const mask=document.createElement('canvas'); mask.width=W; mask.height=H;
   const mg=mask.getContext('2d');
   mg.fillStyle='#000'; mg.textAlign='center'; mg.textBaseline='middle';
-  mg.font='700 380px "Cairo","Tajawal",Tahoma,sans-serif';
+  mg.font='700 380px "IBM Plex Sans Arabic",Tahoma,sans-serif';
   mg.fillText(L.g, W/2, H/2+10);
   const mdata=mg.getImageData(0,0,W,H).data;
   const ghost=[];
@@ -1307,12 +1307,19 @@ routes.board=function(p){
     g.clearRect(0,0,W,H);
     g.fillStyle='#EDE7D8';
     g.textAlign='center'; g.textBaseline='middle';
-    g.font='700 380px "Cairo","Tajawal",Tahoma,sans-serif';
+    g.font='700 380px "IBM Plex Sans Arabic",Tahoma,sans-serif';
     g.fillText(L.g, W/2, H/2+10);
     g.strokeStyle='#D9D2C2'; g.lineWidth=2;
     g.beginPath(); g.moveTo(40,H/2+150); g.lineTo(W-40,H/2+150); g.stroke();
   }
   paintGhost();
+  // الخط لازم يكون محمّل قبل الرسم، وإلا المتصفح بيرسم شكل غريب
+  try{
+    if(document.fonts && document.fonts.load){
+      document.fonts.load('700 380px "IBM Plex Sans Arabic"').then(function(){ paintGhost(); }).catch(function(){});
+      if(document.fonts.ready) document.fonts.ready.then(function(){ paintGhost(); }).catch(function(){});
+    }
+  }catch(e){}
   const ink=document.createElement('canvas'); ink.width=W; ink.height=H;
   const ig=ink.getContext('2d');
   ig.strokeStyle='#14201C'; ig.lineWidth=16; ig.lineCap='round'; ig.lineJoin='round';
@@ -1374,7 +1381,7 @@ routes.board=function(p){
     if(ok){
       chime('ok');
       g.save(); g.fillStyle='#0B6B57'; g.textAlign='center'; g.textBaseline='middle';
-      g.font='700 380px "Cairo","Tajawal",Tahoma,sans-serif'; g.fillText(L.g, W/2, H/2+10); g.restore();
+      g.font='700 380px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText(L.g, W/2, H/2+10); g.restore();
       sayThen(UI.praise, L.name);
       toast('✔️ إجابة صحيحة',1400);
       const key=L.id; P.board[key]=(P.board[key]||0)+1; save();
@@ -1572,6 +1579,12 @@ routes.imla=function(){
     for(var y=0;y<H;y+=4) for(var x=0;x<W;x+=4) if(d[(y*W+x)*4+3]>128) pts.push([x,y]);
     return {pts:pts,size:size};
   }
+  try{
+    if(document.fonts && document.fonts.load){
+      document.fonts.load('700 300px "IBM Plex Sans Arabic"').then(function(){ repaint(); }).catch(function(){});
+      if(document.fonts.ready) document.fonts.ready.then(function(){ repaint(); }).catch(function(){});
+    }
+  }catch(e){}
   function paintGhost(word, strong){
     var m=maskFor(word);
     g.save();
