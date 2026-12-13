@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v33';
+const CACHE_NAME='iqra-v34';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -1392,26 +1392,19 @@ routes.board=function(p){
       after.appendChild(el('<div class="card" style="text-align:center"><h3>قرّب أكتر من الشبح</h3><p>تغطية '+Math.round(s.cov*100)+'% — جرّب تاني</p></div>'));
     }
   });
-  wrap.querySelector('#bShow').addEventListener('click',()=>{
+  let showT=null;
+  // «وريني»: يعرض شكل الحرف نفسه من الخط العربي، كبير وواضح، مش مسار نقاط
+  wrap.querySelector('#bShow').addEventListener('click',function(){
     say(L.name);
-    const cols=[];
-    for(let x=0;x<W;x+=4){
-      const ys=[]; for(let y=0;y<H;y+=4) if(mdata[(y*W+x)*4+3]>128) ys.push(y);
-      if(ys.length) cols.push([x, ys.reduce((a,b)=>a+b,0)/ys.length]);
-    }
-    if(!cols.length) return;
-    let k=0;
-    ig.clearRect(0,0,W,H);
-    function frame(){
-      if(k>=cols.length) return;
-      const x=cols[k][0], y=cols[k][1];
-      ig.strokeStyle='#B36A00'; ig.lineWidth=10; ig.lineCap='round';
-      if(k>0){ ig.beginPath(); ig.moveTo(cols[k-1][0],cols[k-1][1]); ig.lineTo(x,y); ig.stroke(); }
-      paint();
-      k+=2; requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-    setTimeout(()=>{ ig.clearRect(0,0,W,H); paint(); }, 2600);
+    clearTimeout(showT);
+    g.clearRect(0,0,W,H);
+    g.fillStyle='#0B6B57';
+    g.textAlign='center'; g.textBaseline='middle';
+    g.font='700 380px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+    g.fillText(L.g, W/2, H/2+10);
+    g.strokeStyle='#D9D2C2'; g.lineWidth=2;
+    g.beginPath(); g.moveTo(40,H/2+150); g.lineTo(W-40,H/2+150); g.stroke();
+    showT=setTimeout(function(){ paint(); }, 3000);
   });
   setTimeout(()=>say('اكتب الحرف بإيدك فوق الشبح'),300);
 };
@@ -1928,21 +1921,21 @@ function makeCert(name){
   g.strokeStyle='#1E4D3D'; g.lineWidth=18; g.strokeRect(40,40,1000,1270);
   g.strokeStyle='#E9A200'; g.lineWidth=6; g.strokeRect(70,70,940,1210);
   g.fillStyle='#1E4D3D'; g.textAlign='center';
-  g.font='700 54px "Cairo",Tahoma,sans-serif'; g.fillText('منصة اقرأ', 540, 200);
-  g.fillStyle='#B36A00'; g.font='700 72px "Cairo",Tahoma,sans-serif'; g.fillText('وسام محو الأمية', 540, 330);
-  g.fillStyle='#14201C'; g.font='700 46px "Cairo",Tahoma,sans-serif'; g.fillText('ده وسام محو الأمية لـ', 540, 470);
-  g.fillStyle='#1E4D3D'; g.font='700 86px "Cairo",Tahoma,sans-serif'; g.fillText(name, 540, 610);
-  g.fillStyle='#14201C'; g.font='400 38px "Cairo",Tahoma,sans-serif';
+  g.font='700 54px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('منصة اقرأ', 540, 200);
+  g.fillStyle='#B36A00'; g.font='700 72px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('وسام محو الأمية', 540, 330);
+  g.fillStyle='#14201C'; g.font='700 46px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('ده وسام محو الأمية لـ', 540, 470);
+  g.fillStyle='#1E4D3D'; g.font='700 86px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText(name, 540, 610);
+  g.fillStyle='#14201C'; g.font='400 38px "IBM Plex Sans Arabic",Tahoma,sans-serif';
   g.fillText('لإتمام مسار تعلم القراءة والكتابة', 540, 710);
   g.fillText('الحروف والحركات والمدود والسكون والتنوين والشدة', 540, 770);
   g.fillText('والنجاح في الاختبار الشامل', 540, 830);
   const d=new Date();
   const dateStr = d.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
-  g.fillStyle='#3B4A44'; g.font='400 34px "Cairo",Tahoma,sans-serif';
+  g.fillStyle='#3B4A44'; g.font='400 34px "IBM Plex Sans Arabic",Tahoma,sans-serif';
   g.fillText(dateStr, 540, 1000);
-  g.font='700 34px "Cairo",Tahoma,sans-serif'; g.fillStyle='#B36A00';
+  g.font='700 34px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillStyle='#B36A00';
   g.fillText('جاهز للتقدم لامتحان الهيئة العامة لتعليم الكبار', 540, 1080);
-  g.fillStyle='#14201C'; g.font='400 28px "Cairo",Tahoma,sans-serif';
+  g.fillStyle='#14201C'; g.font='400 28px "IBM Plex Sans Arabic",Tahoma,sans-serif';
   g.fillText('ده وسام من المنصة، مش امتحان رسمي.', 540, 1160);
   g.fillText('امتحان الهيئة العامة لتعليم الكبار بتقدمه بنفسك في الفرع.', 540, 1210);
   const out=view.querySelector('#certOut');
