@@ -654,4 +654,5 @@ button,input,select,textarea{color:inherit;font-family:inherit}
 .lcell .lopen{height:44px;min-height:44px}
 .pen{min-width:44px;min-height:44px}
 #pool .btn,.row .btn{min-height:44px}
+#pool .btn{min-width:44px}
 .board-tools .btn{min-height:44px}
