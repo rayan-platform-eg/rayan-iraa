@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v42';
+const CACHE_NAME='iqra-v43';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -790,6 +790,7 @@ routes.test=function(p){
       return;
     }
     var it=items[i];
+    it.noRetry=true;
     renderStep(it, 'اختبار '+STAGE_LABEL[stage], i+1, items.length, function(wasOk){
       P.stats.total=(P.stats.total||0)+1; if(wasOk) P.stats.correct=(P.stats.correct||0)+1; save();
       if(wasOk) score++; i++; step();
@@ -1914,6 +1915,7 @@ routes.finaltest=function(){
       return;
     }
     var it=items[i];
+    it.noRetry=true;
     renderStep(it, 'الاختبار الشامل', i+1, items.length, function(wasOk){
       P.stats.total=(P.stats.total||0)+1; if(wasOk) P.stats.correct=(P.stats.correct||0)+1; save();
       if(wasOk) score++; i++; step();
