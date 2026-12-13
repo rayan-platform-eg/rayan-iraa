@@ -80,8 +80,8 @@ function pickVoice(){
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
-function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v51';
+function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
+const CACHE_NAME='iqra-v52';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -300,7 +300,6 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); _
 window.addEventListener('appinstalled',function(){ __a2hs=null; toast('تمت الإضافة على الشاشة'); });
 let lastIns='';
 function setIns(t){ lastIns=t; }
-$('#btnSay').addEventListener('click',()=>{ say(lastIns||UI.ins_home); });
 // شبكة أمان: أي زر/لينك بيتداس بيقول اسمه لو معندهوش صوت خاص بيه
 document.addEventListener('click',function(e){
   const t=e.target && e.target.closest ? e.target.closest('button,a,.lcard,.tile,[role=button]') : null;
@@ -2268,7 +2267,7 @@ const THEME_KEY='iqra_theme_v1';
 function applyTheme(t){
   const dark=(t==='dark');
   document.documentElement.classList.toggle('dark',dark);
-  const m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',dark?'#3A121C':'#5C1B2B');
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',dark?'#14181F':'#FAF7F0');
 }
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY)||'light'; }catch(e){ return 'light'; } }
 applyTheme(getTheme());
@@ -2544,8 +2543,7 @@ document.addEventListener('click',function(e){
 $('#splashBtn').addEventListener('click',()=>{
   $('#splash').classList.add('hide');
   try{ localStorage.setItem('iqra_seen_splash','1'); }catch(e){}
-  actx(); say(UI.ins_home);
-  render();
+  actx(); render();
 });
 try{
   if(localStorage.getItem('iqra_seen_splash')==='1') $('#splash').classList.add('hide');
