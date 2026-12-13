@@ -69,7 +69,8 @@ function testableStages(){
     else if(D[s] && D[s].length) has=D[s].length>0;
     if(has) out.push(s);
   });
-  (D.math||[]).forEach(function(m){ if((m.items||[]).length) out.push(m.id); });
+  // مراحل الحساب مالهاش اختبار شغّال حاليًا (كل مسارات #/test/<id> بترجع للرئيسية)،
+  // فمش بتتحسب في مقام «اختبارات نجحت فيها» لحد ما الاختبارات دي تشتغل
   return out;
 }
 function stageComplete(id){ return stageDone(id) || !!((P.stageTests||{})[id]); }
@@ -97,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v54';
+const CACHE_NAME='iqra-v55';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
