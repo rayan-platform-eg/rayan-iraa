@@ -135,7 +135,12 @@ button{font-family:inherit}
 .book{display:flex;gap:12px;align-items:center}
 .book img.cover{width:84px;height:112px;object-fit:cover;border:3px solid var(--ink);border-radius:8px;background:var(--eq-surface-alt)}
 @media(max-width:430px){.book{flex-direction:column;align-items:stretch;gap:10px}.book img.cover{width:100%;height:170px;object-fit:contain;background:var(--eq-surface-alt)}.book h3{text-align:center;margin:0 0 4px}.book .row{justify-content:center!important}.numbox span{font-size:13px;line-height:1.2}}
-.vid{display:flex;gap:12px;align-items:center;text-decoration:none}
+.vid{display:flex;gap:12px;align-items:center;text-decoration:none;justify-content:flex-start}
+.vidlist{max-width:860px;margin:0 auto}
+.vidlist .vid{padding:10px 14px}
+.vid .vtxt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:right}
+.vid .vt{overflow-wrap:anywhere}
+@media(min-width:600px){.vid .vthumb{width:160px;height:90px}.vid .vt{font-size:21px}}
 .vid img{width:112px;height:63px;object-fit:cover;border:3px solid var(--ink);border-radius:8px;background:var(--eq-surface-alt)}
 .vid .vt{font-size:19px;font-weight:800}
 .vid .vc{font-size:15px;color:var(--ink-2)}

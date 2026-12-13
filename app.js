@@ -98,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v63';
+const CACHE_NAME='iqra-v68';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -374,12 +374,24 @@ function distractors(word){
 const routes = {};
 function go(h){ if(location.hash===h) render(); else location.hash=h; }
 window.addEventListener('hashchange', render);
+function ensureNav(){
+  var v=$('#view'); if(!v) return;
+  var h=location.hash||'#/home';
+  if(h==='#/home'||h==='#/'||h==='') return;
+  if(v.querySelector('a[href="#/home"]')) return;
+  if(!v.children.length) return;
+  var row=el('<div class="row navrow"><a class="btn" href="#/home">🏠 '+UI.home+'</a><button class="btn" id="navBack">↩ رجوع</button></div>');
+  var b=row.querySelector('#navBack');
+  if(b) b.addEventListener('click',function(){ if(history.length>1) history.back(); else go('#/home'); });
+  v.appendChild(row);
+}
 function render(){
   const h=location.hash||'#/home';
   const parts=h.replace(/^#\//,'').split('/');
   const r=routes[parts[0]]||routes.home;
   view.innerHTML='';
   r(parts.slice(1));
+  try{ ensureNav(); }catch(e){}
   try{ svgEmoji(view); }catch(e){}
   view.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -2187,9 +2199,9 @@ routes.videos=function(){
   setIns(UI.ins_videos);
   let h='<h2 class="title">'+icon('ico-videos.svg','t-ico')+' '+UI.videos+'</h2>'+
     '<p class="sub">دروس فيديو لدارسي محو الأمية: فيديوهات الهيئة العامة لتعليم الكبار، ودروس مختارة من قنوات تعليم القراءة والكتابة.</p>'+
-    '<div id="player" style="display:none;margin-bottom:12px"><div style="position:relative;padding-top:56.25%;border:4px solid #14201C;border-radius:16px;overflow:hidden;background:#000">'+
+    '<div id="player" style="display:none;margin-bottom:12px"><div style="position:relative;padding-top:56.25%;border:4px solid var(--ink);border-radius:16px;overflow:hidden;background:#000">'+
     '<iframe id="frame" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>'+
-    '<div class="list">';
+    '<div class="list vidlist">';
   VIDEOS.forEach(function(v,i){
     h+='<button class="card vid" data-i="'+i+'" style="width:100%;text-align:right;background:var(--card)">'+
       '<span class="vthumb ph'+(i%5)+'">'+
@@ -2283,7 +2295,7 @@ routes.about=function(){
   if(offDone){ offBar.style.width='100%'; offNote.textContent='الأصوات والصور متنزّلة، المنصة تشتغل من غير نت ✓'; bOff.textContent='🔄 حدّث التحميل'; }
   bOff.addEventListener('click',function(){
     if(!('serviceWorker' in navigator) || !navigator.serviceWorker.controller){
-      offNote.textContent='محتاج تفتح المنصة من المتصفح أول مرة (ليس من ملف) لكي التحميل يشتغل.';
+      offNote.textContent='يجب فتح المنصة من المتصفح في أول مرة (لا من ملف) لكي يعمل التحميل.';
       say('افتح المنصة من المتصفح الأول'); return;
     }
     bOff.disabled=true; offNote.textContent='بدأنا التحميل… سيب الصفحة مفتوحة';
