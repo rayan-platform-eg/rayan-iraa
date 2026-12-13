@@ -122,6 +122,7 @@ function stopVoice(){
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   if(curAudio){ try{ curAudio.pause(); curAudio.currentTime=0; }catch(e){} }
   curAudio=null;
+  try{ window.__cur=null; }catch(e){}
 }
 function say(text, opts){
   opts=opts||{};
