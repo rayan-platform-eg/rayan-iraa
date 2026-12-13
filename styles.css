@@ -6,34 +6,33 @@
 @font-face{font-family:"IBM Plex Sans Arabic";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/plex-ar-700.woff2") format("woff2")}
 @font-face{font-family:"Noto Naskh Arabic";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/naskh-1.woff2") format("woff2")}
 :root{
-  /* سبيكة «اقرأ» — نهاري */
-  --eq-bg:#F6F4EF; --eq-surface:#FFFFFF; --eq-surface-alt:#EDE8DE; --eq-primary:#0B6B57;
-  --eq-primary-pressed:#095546; --eq-primary-tint:#DCEFE8; --eq-on-primary:#FFFFFF;
-  --eq-text:#1B2430; --eq-text-secondary:#4E5A6A; --eq-success:#1E6B34; --eq-success-tint:#DFF0E3;
-  --eq-on-success:#FFFFFF; --eq-warning:#8A5300; --eq-warning-tint:#FBEFD5;
-  --eq-error:#A32B21; --eq-error-tint:#FBE4E1; --eq-border:#D8D2C6; --eq-border-strong:#847F72;
-  --eq-disabled-bg:#E4E0D7; --eq-disabled-text:#6A665C;
-  --eq-shadow-sm:0 1px 2px rgba(27,36,48,.06); --eq-shadow-md:0 2px 8px rgba(27,36,48,.08);
-  /* ربط المتغيرات القديمة بالبالِتة الجديدة */
+  /* هوية «اقرأ» — نهاري: عاجي دافئ + أزرق ليلي + نحاسي */
+  --eq-bg:#FAF7F0; --eq-surface:#FFFFFF; --eq-surface-alt:#F2EDE3; --eq-primary:#22406B;
+  --eq-primary-pressed:#1A3355; --eq-primary-tint:#E3EAF4; --eq-on-primary:#FFFFFF;
+  --eq-text:#1C2434; --eq-text-secondary:#4C5668; --eq-success:#2E7D5B; --eq-success-tint:#E1F0E8;
+  --eq-on-success:#FFFFFF; --eq-warning:#8A5A1E; --eq-warning-tint:#F6EBD8;
+  --eq-error:#A3332B; --eq-error-tint:#F8E6E3; --eq-border:#E2DCCF; --eq-border-strong:#8C8677;
+  --eq-disabled-bg:#EDE8DE; --eq-disabled-text:#6C6A62;
+  --eq-shadow-sm:0 1px 2px rgba(28,36,52,.06); --eq-shadow-md:0 2px 10px rgba(28,36,52,.09);
   --paper:var(--eq-bg); --card:var(--eq-surface); --ink:var(--eq-text); --ink-2:var(--eq-text-secondary);
-  --olive:var(--eq-primary); --olive-2:var(--eq-primary); --amber:var(--eq-warning); --amber-2:var(--eq-warning);
+  --olive:var(--eq-primary); --olive-2:var(--eq-primary); --amber:#B8863B; --amber-2:#B8863B;
   --teal:var(--eq-primary); --brick:var(--eq-error); --plum:var(--eq-primary); --blue:var(--eq-primary);
-  --ok:var(--eq-success); --gold:var(--eq-warning);
-  --hdr:var(--eq-primary); --hdr-fg:var(--eq-on-primary); --btn:var(--eq-primary); --btn-fg:var(--eq-on-primary);
+  --ok:var(--eq-success); --gold:#B8863B;
+  --hdr:var(--eq-surface); --hdr-fg:var(--eq-text); --btn:var(--eq-primary); --btn-fg:var(--eq-on-primary);
 }
 html.dark{
-  --eq-bg:#12161B; --eq-surface:#1C222A; --eq-surface-alt:#242B34; --eq-primary:#5FD3B4;
-  --eq-primary-pressed:#4FC1A4; --eq-primary-tint:#12352C; --eq-on-primary:#0A1F1A;
-  --eq-text:#F1EEE8; --eq-text-secondary:#C2CAD4; --eq-success:#7BD98F; --eq-success-tint:#12301C;
-  --eq-on-success:#06210F; --eq-warning:#F2C06B; --eq-warning-tint:#33260C;
-  --eq-error:#FF9A90; --eq-error-tint:#3A1512; --eq-border:#38424E; --eq-border-strong:#6A7484;
-  --eq-disabled-bg:#2A323C; --eq-disabled-text:#949EAC;
-  --eq-shadow-sm:0 1px 2px rgba(0,0,0,.4); --eq-shadow-md:0 2px 8px rgba(0,0,0,.45);
+  --eq-bg:#14181F; --eq-surface:#1B2029; --eq-surface-alt:#232A34; --eq-primary:#7FA3D1;
+  --eq-primary-pressed:#6C90BE; --eq-primary-tint:#1E2A3B; --eq-on-primary:#0E1420;
+  --eq-text:#E9E4D8; --eq-text-secondary:#B9C0CC; --eq-success:#6FBF95; --eq-success-tint:#15301F;
+  --eq-on-success:#08210F; --eq-warning:#D9A85F; --eq-warning-tint:#2E2517;
+  --eq-error:#E98F86; --eq-error-tint:#341715; --eq-border:#333B47; --eq-border-strong:#6C7686;
+  --eq-disabled-bg:#262D37; --eq-disabled-text:#8E97A5;
+  --eq-shadow-sm:0 1px 2px rgba(0,0,0,.45); --eq-shadow-md:0 2px 10px rgba(0,0,0,.5);
   --paper:var(--eq-bg); --card:var(--eq-surface); --ink:var(--eq-text); --ink-2:var(--eq-text-secondary);
-  --olive:var(--eq-primary); --olive-2:var(--eq-primary); --amber:var(--eq-warning); --amber-2:var(--eq-warning);
+  --olive:var(--eq-primary); --olive-2:var(--eq-primary); --amber:#D9A85F; --amber-2:#D9A85F;
   --teal:var(--eq-primary); --brick:var(--eq-error); --plum:var(--eq-primary); --blue:var(--eq-primary);
-  --ok:var(--eq-success); --gold:var(--eq-warning);
-  --hdr:var(--eq-primary); --hdr-fg:var(--eq-on-primary); --btn:var(--eq-primary); --btn-fg:var(--eq-on-primary);
+  --ok:var(--eq-success); --gold:#D9A85F;
+  --hdr:var(--eq-surface); --hdr-fg:var(--eq-text); --btn:var(--eq-primary); --btn-fg:var(--eq-on-primary);
 }
 html.dark .card,html.dark .tile,html.dark .lcard{border-color:var(--ink)}
 html.dark .tile{background:var(--card)}
@@ -477,3 +476,13 @@ html{overflow-x:hidden;max-width:100%}
 /* أيقونات الواجهة SVG */
 .ui-ico{width:1em;height:1em;display:inline-block;vertical-align:-0.12em;margin:0 2px;flex:0 0 auto}
 .emo-wrap{display:inline-flex;align-items:center;gap:2px}
+/* الأرقام في كروت الإحصاء: تتقلص لو المساحة ضيقة بدل ما تتقص */
+.numbox{min-width:0;overflow:hidden}
+.numbox b{font-size:clamp(20px,7vw,30px);line-height:1.15;white-space:nowrap;overflow:visible}
+.numrow{display:flex;gap:8px;flex-wrap:nowrap}
+.numrow .numbox{flex:1 1 0}
+.ui-ico{width:1.15em;height:1.15em}
+
+/* كروت بحدود رقيقة وظل خفيف وحواف ١٦ */
+.card,.tile,.lcard,.numbox,.opt,.today-card{border-radius:16px}
+.card,.tile,.today-card{box-shadow:var(--eq-shadow-sm)}

@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v44';
+const CACHE_NAME='iqra-v47';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -181,7 +181,7 @@ const EMO_SVG = {
  '👁':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  '📖':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V18c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v12.5"/></svg>',
  '📚':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="16"/><rect x="13" y="4" width="7" height="16"/></svg>',
- '🏅':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="5"/><path d="M8 4l2 5M16 4l-2 5"/></svg>',
+ '🏅':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3l3 6M16 3l-3 6"/><circle cx="12" cy="15" r="6"/><path d="M10 15l1.6 1.6L14.5 13"/></svg>',
  '🏆':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3"/><path d="M12 14v4M9 20h6"/></svg>',
  '🎉':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l6-14 8 8z"/><path d="M15 4l1 3M20 8l-3 1M18 15l2 2"/></svg>',
  '💪':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-3a2 2 0 014 0v1"/><path d="M8 11V9a2 2 0 014 0v2"/><path d="M12 11V9a2 2 0 014 0v5a5 5 0 01-5 5H9a5 5 0 01-5-5v-1"/></svg>',
@@ -229,6 +229,10 @@ function el(html){ const t=document.createElement('template'); t.innerHTML=html.
 function icon(name,cls){ return '<img class="'+(cls||'')+'" src="icons/'+name+'" alt="">'; }
 function twemoji(cp,cls){ return '<img class="'+(cls||'')+'" src="icons/'+cp+'.svg" alt="">'; }
 let __emoT=null;
+try{
+  const __mo=new MutationObserver(function(){ scheduleEmoji(); });
+  __mo.observe(view,{childList:true,subtree:true});
+}catch(e){}
 function scheduleEmoji(){ clearTimeout(__emoT); __emoT=setTimeout(function(){ try{ svgEmoji(view); svgEmoji($('#toast')); }catch(e){} }, 60); }
 function toast(msg,ms){ const t=$('#toast'); t.innerHTML='<div class="t-in">'+msg+'</div>'; t.classList.add('show');
   clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms||1600);
@@ -759,12 +763,12 @@ function runToday(){
   if(TODAY.i>=TODAY.steps.length){ finishToday(); return; }
   var st=TODAY.steps[TODAY.i];
   var label = st.phase==='review' ? 'مراجعة' : (st.phase==='learn' ? 'درس اليوم' : (st.phase==='quiz' ? 'اختبار قصير' : 'تمرين'));
-  renderStep(st.it, 'اليوم '+num(TODAY.n)+' — '+label, TODAY.i+1, TODAY.steps.length, function(){
+  renderStep(st.it, 'اليوم '+num(TODAY.n)+' — '+label, TODAY.i+1, TODAY.steps.length, function(wasOk){
     if(st.it.kind!=='card'){
       TODAY.total++;
-      TODAY.correct += 1;
+      if(wasOk!==false) TODAY.correct += 1;
       P.stats.total = (P.stats.total||0)+1;
-      P.stats.correct = (P.stats.correct||0)+1;
+      if(wasOk!==false) P.stats.correct = (P.stats.correct||0)+1;
       if(st.it.stage==='letters' && st.it.say){
         D.letters.forEach(function(L){ if(L.name===st.it.say) P.letters[L.id]=true; });
       }
@@ -2019,8 +2023,35 @@ function makeCert(name){
   g.fillStyle='#1E4D3D'; g.textAlign='center';
   g.font='700 54px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('منصة اقرأ', 540, 200);
   g.fillStyle='#B36A00'; g.font='700 72px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('وسام محو الأمية', 540, 330);
-  g.fillStyle='#14201C'; g.font='700 46px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('هذا وسام محو الأمية لـ', 540, 470);
-  g.fillStyle='#1E4D3D'; g.font='700 86px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText(name, 540, 610);
+  g.fillStyle='#14201C'; g.font='700 46px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('هذا وسام محو الأمية للدارس', 540, 470);
+  // الاسم الطويل بيتقسم على سطرين ويصغر لحد ما يدخل جوه الإطار
+  (function(){
+    var maxW=800, size=86, lines=[];
+    function wrap(txt,sz){
+      g.font='700 '+sz+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+      var words=String(txt||'').trim().split(/\s+/), out=[], cur='';
+      words.forEach(function(w){
+        var t=cur?cur+' '+w:w;
+        if(g.measureText(t).width<=maxW) cur=t;
+        else { if(cur) out.push(cur); cur=w; }
+      });
+      if(cur) out.push(cur);
+      return out;
+    }
+    do{
+      lines=wrap(name,size);
+      var tooWide=lines.some(function(l){ g.font='700 '+size+'px "IBM Plex Sans Arabic",Tahoma,sans-serif'; return g.measureText(l).width>maxW; });
+      if(!tooWide && lines.length<=2) break;
+      size-=4;
+    } while(size>38);
+    g.fillStyle='#1E4D3D';
+    g.font='700 '+size+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+    if(lines.length===1) g.fillText(lines[0], 540, 610);
+    else {
+      g.fillText(lines[0], 540, 575);
+      g.fillText(lines[1], 540, 575+size+8);
+    }
+  })();
   g.fillStyle='#14201C'; g.font='400 38px "IBM Plex Sans Arabic",Tahoma,sans-serif';
   g.fillText('لإتمام مسار تعلم القراءة والكتابة', 540, 710);
   g.fillText('الحروف والحركات والمدود والسكون والتنوين والشدة', 540, 770);
