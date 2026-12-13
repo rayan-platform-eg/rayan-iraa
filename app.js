@@ -904,18 +904,14 @@ function renderStep(it, title, idx, total, onDone){
     head='<div class="q-say">🔊</div>';
   }
   // نفس حماية itemDrill: مفيش إجابة ظاهرة قبل الاختيار في مسارات renderStep كمان
-  var HIDDEN_Q=null;
+  var hideHead=false;
   if(stg==='m_place'){ head=String(head).replace(/class="place-col hot"/g,'class="place-col"'); }
-  if(/^(m_num|m_teens|m_tens|m_big)$/.test(stg) && AUDIO[it.say||'']){
-    HIDDEN_Q=head; head='<div class="q-say">🔊</div>';
-  }
+  if(/^(m_num|m_teens|m_tens|m_big)$/.test(stg)) hideHead=true;
   function revealHead(){
-    if(HIDDEN_Q===null) return;
     var hc=body.querySelector('.math-card');
-    if(hc){ hc.innerHTML=HIDDEN_Q; }
-    HIDDEN_Q=null;
+    if(hc) hc.classList.remove('hide-target');
   }
-  body.appendChild(el('<div>'+preQ+'<div class="math-card">'+head+'</div><div class="opt-grid" id="opts"></div></div>'));
+  body.appendChild(el('<div>'+preQ+'<div class="math-card'+(hideHead?' hide-target':'')+'">'+head+'</div><div class="opt-grid" id="opts"></div></div>'));
   var grid=body.querySelector('#opts');
   order.forEach(function(o){
     var label = (it.kind==='pic') ? twemoji(o) : o;
@@ -1250,9 +1246,9 @@ function itemDrill(st,backHash,backLabel){
     const HIDEQ={m_num:1,m_teens:1,m_tens:1,m_big:1};
     const cardEl=view.querySelector('#drillCard');
     let hiddenQ=null;
-    if(cardEl && HIDEQ[st.id]){ hiddenQ=it.q; cardEl.innerHTML='<div class="q-say">🔊</div>'; }
+    if(cardEl && HIDEQ[st.id]){ cardEl.classList.add('hide-target'); }
     if(cardEl && st.id==='m_place'){ cardEl.innerHTML=String(it.q).replace(/class="place-col hot"/g,'class="place-col"'); }
-    function revealQ(){ if(cardEl && hiddenQ!==null){ cardEl.innerHTML=hiddenQ; hiddenQ=null; } }
+    function revealQ(){ if(cardEl) cardEl.classList.remove('hide-target'); }
     const grid=view.querySelector('#opts');
     shuffle(it.opts).forEach(o=>{
       const shown=/^[0-9a-f]{4,5}$/.test(String(o)) ? twemoji(o) : o;
