@@ -1250,12 +1250,14 @@ routes.stage = function(p){
 function lettersGrid(){
   setIns(UI.ins_letters);
   let h='<h2 class="title">'+icon('ico-letters.svg','t-ico')+' '+UI.letters+'</h2>';
+  h+='<p class="quiz-ins" id="lgIns">'+UI.ins_letters+'</p>';
+  h+='<div class="row" style="margin:0 0 10px"><button class="btn" id="bLgIns">🔊 اسمع التعليمات</button></div>';
   h+='<div class="letters-grid">';
   D.letters.forEach((l,i)=>{
     const done=P.letters[l.id];
     h+='<div class="lcell"><button class="lcard'+(done?' done':'')+'" data-i="'+i+'" aria-label="'+l.name+'">'+l.g+
        (done?'<span class="st">★</span>':'')+'</button>'+
-       '<button class="lopen" data-open="'+i+'" aria-label="افتح الدرس">📖</button></div>';
+       '<button class="lopen" data-open="'+i+'" aria-label="افتح الدرس">'+icon('ico-books.svg','lopen-ico')+'</button></div>';
   });
   h+='</div>';
   view.appendChild(el('<div>'+h+'</div>'));
@@ -1265,6 +1267,8 @@ function lettersGrid(){
   view.querySelectorAll('.lopen').forEach(b=>b.addEventListener('click',()=>{
     go('#/letter/'+b.dataset.open);
   }));
+  var lgb=view.querySelector('#bLgIns');
+  if(lgb) lgb.addEventListener('click',function(){ say(UI.ins_letters); });
   say(UI.ins_letters);
 }
 function shapesGrid(){
@@ -1806,6 +1810,8 @@ routes.imla=function(){
   session=pick5();
   view.innerHTML='';
   var wrap=el('<div><h2 class="title">✍️ إملاء</h2>'+
+    '<p class="quiz-ins" id="imlaIns">'+UI.ins_dictation+'</p>'+
+    '<div class="row" style="margin:0 0 8px"><button class="btn" id="bImlaIns">🔊 اسمع التعليمات</button></div>'+
     '<div class="dbar"><span class="dday" id="imlaStep">١ من ٥</span><span class="dprog" id="imlaStars">⭐ ٠</span></div>'+
     '<div class="score-bar"><i id="imlaBar" style="width:0%"></i></div>'+
     '<div class="row"><button class="btn primary" id="bSayWord">🔊 استمع إلى الكلمة</button>'+
@@ -1885,6 +1891,8 @@ routes.imla=function(){
   wrap.querySelector('#bClear').addEventListener('click',function(){ strokes=[]; ghostOn=false; evaluated=false; clearTimeout(autoT); repaint(); wrap.querySelector('#imlaAfter').innerHTML=''; });
   wrap.querySelector('#bShowWord').addEventListener('click',function(){ ghostOn=true; repaint(); say('هذه هي الكلمة الصحيحة'); });
   wrap.querySelector('#bSayWord').addEventListener('click',function(){ say(session[si]); });
+  var iib=wrap.querySelector('#bImlaIns');
+  if(iib) iib.addEventListener('click',function(){ sayThen(UI.ins_dictation, session[si], 260); });
   function score(){
     var m=maskFor(session[si]);
     var ink=document.createElement('canvas'); ink.width=W; ink.height=H;
@@ -1971,7 +1979,8 @@ routes.imla=function(){
     strokes=[]; ghostOn=false; evaluated=false; clearTimeout(autoT); repaint();
     verdict('','');
     wrap.querySelector('#imlaAfter').innerHTML='';
-    setTimeout(function(){ say(session[si]); }, 300);
+    if(LAST_INS!==UI.ins_dictation){ LAST_INS=UI.ins_dictation; sayThen(UI.ins_dictation, session[si], 300); }
+    else setTimeout(function(){ say(session[si]); }, 300);
   }
   var ckBtn=wrap.querySelector('#bCheck');
   if(ckBtn) ckBtn.addEventListener('click',function(){
