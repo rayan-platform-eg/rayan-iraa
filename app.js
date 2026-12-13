@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v52';
+const CACHE_NAME='iqra-v53';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -2342,7 +2342,8 @@ routes.settings=function(){
     const b=this;
     if(b.getAttribute('data-armed')!=='1'){ b.setAttribute('data-armed','1'); b.textContent='متأكد؟ اضغط مرة أخرى'; return; }
     try{
-      Object.keys(localStorage).forEach(function(k){ if(k.indexOf('iqra_')===0 && k!==THEME_KEY && k!==FS_KEY && k!==RATE_KEY) localStorage.removeItem(k); });
+      var keep={}; keep[THEME_KEY]=1; keep[FS_KEY]=1; keep[RATE_KEY]=1; keep['iqra_muted_v1']=1; keep['iqra_seen_splash']=1;
+      Object.keys(localStorage).forEach(function(k){ if(k.indexOf('iqra_')===0 && !keep[k]) localStorage.removeItem(k); });
     }catch(e){}
     toast('التقدم اتصفّر'); location.reload();
   });
