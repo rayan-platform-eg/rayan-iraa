@@ -397,7 +397,10 @@ function ensureNav(){
   if(!v.children.length) return;
   var row=el('<div class="row navrow"><a class="btn" href="#/home">🏠 '+UI.home+'</a><button class="btn" id="navBack">↩ رجوع</button></div>');
   var b=row.querySelector('#navBack');
-  if(b) b.addEventListener('click',function(){ if(history.length>1) history.back(); else go('#/home'); });
+  if(b) b.addEventListener('click',function(){
+    var same=document.referrer && document.referrer.indexOf(location.origin)===0;
+    if(history.length>1 && same) history.back(); else go('#/home');
+  });
   v.appendChild(row);
 }
 function render(){
@@ -747,7 +750,10 @@ function renderStep(it, title, idx, total, onDone){
     var pool=shuffle(letters.concat(distractors(it.word)));
     var built='';
     body.appendChild(el('<div>'+
+      '<div class="row"><button class="btn" id="bHearWord">🔊 استمع الكلمة</button></div>'+
       '<div id="built" class="built"></div><div class="row" id="pool"></div></div>'));
+    var hw=body.querySelector('#bHearWord');
+    if(hw) hw.addEventListener('click',function(){ say(it.word); });
     var builtEl=body.querySelector('#built'), poolEl=body.querySelector('#pool');
     pool.forEach(function(ch){
       var b=el('<button class="btn">'+ch+'</button>');
@@ -1028,8 +1034,10 @@ routes.progress=function(){
   ];
   var h='<h2 class="title">'+icon('ico-progress.svg','t-ico')+' '+UI.progress+'</h2><div class="nums">';
   rows.forEach(function(r){ h+='<div class="numline"><b>'+r[0]+'</b><span>'+r[1]+'</span></div>'; });
-  h+='</div><div class="row"><a class="btn" href="#/home">🏠 '+UI.home+'</a></div>';
+  h+='</div><div class="row"><a class="btn" href="#/home">🏠 '+UI.home+'</a>'+
+     '<button class="btn" id="bProgBack">↩ رجوع</button></div>';
   view.appendChild(el('<div>'+h+'</div>'));
+  view.querySelector('#bProgBack').addEventListener('click',function(){ if(history.length>1) history.back(); else go('#/home'); });
   say(UI.ins_progress);
 };
 /* ---------- التشخيص ---------- */
@@ -2358,6 +2366,10 @@ routes.about=function(){
    '<p>المنصة للتدريب. الوسام الذي بتحصل علىه من المنصة ليس امتحان رسمي، وامتحان الهيئة العامة لتعليم الكبار بتقدمه بنفسك في الفرع.</p></div></div>'));
   const bIn=view.querySelector('#bInstall'), nIn=view.querySelector('#instNote');
   if(__a2hs){ bIn.addEventListener('click',async function(){ __a2hs.prompt(); try{ await __a2hs.userChoice; }catch(e){} __a2hs=null; }); }
+  else if(bIn){ bIn.addEventListener('click',function(){
+    if(nIn) nIn.textContent='المتصفح ده مش بيعرض الإضافة لوحده. افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية».';
+    toast('افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية»',3200);
+  }); }
   else {
     const ua=navigator.userAgent||'';
     nIn.textContent = /iPhone|iPad|iPod/i.test(ua)
@@ -2636,6 +2648,7 @@ function startMic(){
 function openSearch(){
   var ov=$('#search'); if(!ov) return;
   ov.hidden=false;
+  try{ history.pushState({search:1},'',location.hash); }catch(e){}
   var inp=$('#sInput');
   setTimeout(function(){ try{ inp.focus(); }catch(e){} },60);
   runSearch(inp.value||'');
@@ -2663,6 +2676,7 @@ $('#sInput').addEventListener('keydown',function(e){
 });
 $('#search').addEventListener('click',function(e){ if(e.target===this) closeSearch(); });
 window.addEventListener('hashchange',function(){ if(!$('#search').hidden) closeSearch(); });
+window.addEventListener('popstate',function(){ var ov=$('#search'); if(ov && !ov.hidden) closeSearch(); });
 
 document.addEventListener('click',function(e){
   const a=e.target && e.target.closest ? e.target.closest('[data-ext]') : null;

@@ -635,3 +635,9 @@ button,input,select,textarea{color:inherit;font-family:inherit}
 .hide-target{visibility:hidden}
 /* شريط التقدم يمتلئ من اليمين في واجهة عربية */
 .score-bar{direction:rtl}
+
+/* أرقام خطوات الامتحان: تباين كافي في الليل والنهار */
+.step .n{background:var(--amber-2);border-color:var(--amber-2);color:#1F1B16}
+/* شريط العدّاد في الإملاء على سطر واحد */
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap}
+.dbar .dday,.dbar .dprog{white-space:nowrap}
