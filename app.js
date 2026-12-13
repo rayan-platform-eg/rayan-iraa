@@ -98,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v68';
+const CACHE_NAME='iqra-v70';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -646,6 +646,12 @@ function stepShell(title, idx, total){
 function renderStep(it, title, idx, total, onDone){
   window.IQRA_CURRENT = it;
   var body=stepShell(title, idx, total);
+  var insBox=view.querySelector('#stepIns');
+  if(insBox){
+    if(it.kind==='build') insBox.textContent='ركّب الكلمة من الحروف';
+    else if(it.kind==='drag') insBox.textContent='اسحب الحروف وركّب الكلمة';
+    else if(it.kind==='match') insBox.textContent='وصّل كل حرف بما يناسبه';
+  }
   var noVoice = !AUDIO[it.say||''];
   var rep=view.querySelector('#bReplay');
   if(noVoice){
@@ -2477,7 +2483,9 @@ function searchIndex(){
    ['عن المنصة','المنهج ولمين المنصة','#/about','ℹ️'],
    ['اللغة العربية','الحروف والحركات والمدود','#/ar','✍️'],
    ['الحساب','الارقام والجمع والطرح','#/math','🔢'],
-   ['التشخيص','اختبار تحديد المستوى','#/diag','🧭']
+   ['التشخيص','اختبار تحديد المستوى','#/diag','🧭'],
+   ['الإعدادات','الوضع الليلي وحجم الخط وسرعة الصوت','#/settings','⚙️'],
+   ['السبورة','اكتب أي حرف أو كلمة بإيدك','#/free','✍️']
   ].forEach(function(x){ out.push(addS({t:x[0],sub:x[1],h:x[2],em:x[3]})); });
 
   STAGES.forEach(function(st){ out.push(addS({t:st.label, sub:'مرحلة في اللغة العربية', h:'#/stage/'+st.id, img:st.ico})); });
