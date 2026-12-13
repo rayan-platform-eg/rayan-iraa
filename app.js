@@ -115,7 +115,9 @@ function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteN
 const CACHE_NAME='iqra-v75';
 let curDrillId='';
 let curAudio=null, sayT=0;
+var CHAIN=null;   // صاحب التشغيل الحالي: أي صوت جديد بياخد الملكية ويلغي أي تتابع قديم
 function stopVoice(){
+  CHAIN=null;
   // صوت واحد بس في أي لحظة: نوقف أي تشغيل سابق (ملف أو نطق الجهاز)
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   if(curAudio){ try{ curAudio.pause(); curAudio.currentTime=0; }catch(e){} }
@@ -173,18 +175,20 @@ function sayThen(first, second, gap){
   }
 }
 function sayChain(list){
-  // تتابع واحد: كل مقطع يبدأ بعد ما اللي قبله يخلص، ومفيش مؤقت تاني بيقطع
-  var i=0, live=null;
+  // تتابع واحد: كل مقطع يبدأ بعد ما اللي قبله يخلص، وأي تشغيل جديد يلغي التتابع ده
+  var i=0, live=null, me={};
   function next(){
+    if(CHAIN!==me) return;
     if(i>=list.length) return;
     var t=list[i++];
     if(!t || !AUDIO[t]) return next();
     say(t);
+    CHAIN=me;
     var a=curAudio;
     if(!a) return next();
     live=a;
     var fired=false;
-    function go(){ if(fired) return; fired=true; try{ a.removeEventListener('ended',go); }catch(e){} if(live===a) next(); }
+    function go(){ if(fired) return; fired=true; try{ a.removeEventListener('ended',go); }catch(e){} if(live===a && CHAIN===me) next(); }
     try{ a.addEventListener('ended',go); }catch(e){}
     var wait=function(){ var d=(isFinite(a.duration)&&a.duration>0)?a.duration*1000:9000; setTimeout(go,d+700); };
     if(isFinite(a.duration)&&a.duration>0) wait(); else a.addEventListener('loadedmetadata',wait,{once:true});
@@ -1195,13 +1199,15 @@ routes.link = function(){
 };
 function itemDrill(st,backHash,backLabel){
   curDrillId=st.id;
+  P.drillPos=P.drillPos||{};
   var isMathStage=(D.math||[]).some(function(m){ return m.id===st.id; });
   var testBtn=isMathStage?('<a class="btn amber" href="#/test/'+st.id+'">🎯 اختبار '+st.label+'</a>'):'';
   setIns(UI[st.ins]||UI.ins_math);
-  let idx=0;
+  let idx=Math.min(P.drillPos[st.id]||0, Math.max(0,st.items.length-1));
   function step(){
+    P.drillPos[st.id]=idx; save();
     if(idx>=st.items.length){
-      P.drills[st.id]=st.items.length; save(); grantBadges();
+      P.drills[st.id]=st.items.length; delete P.drillPos[st.id]; save(); grantBadges();
       view.innerHTML='';
       view.appendChild(el('<div><h2 class="title">'+st.label+'</h2>'+
         '<p class="sub" style="text-align:center">أحسنت، أجبت '+num(st.items.length)+' من '+num(st.items.length)+' إجابة صحيحة</p>'+
@@ -2158,7 +2164,7 @@ routes.paper=function(p){
         : '<div class="card" style="text-align:center"><h3>'+UI.dictation+'</h3><div class="blanks">'+blanks+'</div></div>';
       const pool=shuffle(letters.concat(distractors(word)));
       view.appendChild(el('<div><h2 class="title">'+(st.kind==='build'?'كوّن الكلمة':'إملاء')+'</h2>'+head+
-        '<div id="built" style="font-size:46px;font-weight:800;text-align:center;min-height:64px;color:#1E4D3D"></div>'+
+        '<div id="built" style="font-size:46px;font-weight:800;text-align:center;min-height:64px;color:var(--ink)"></div>'+
         '<div class="row" id="pool"></div><div class="row" id="after"></div></div>'));
       const poolEl=view.querySelector('#pool'), builtEl=view.querySelector('#built');
       pool.forEach(ch=>{
@@ -2174,7 +2180,7 @@ routes.paper=function(p){
     } else if(st.kind==='order'){
       const answer=st.tokens.join(' ');
       let built=[];
-      view.appendChild(el('<div><h2 class="title">رتّب الكلمات</h2><div id="line" style="font-size:30px;font-weight:800;min-height:80px;text-align:center;color:#1E4D3D"></div>'+
+      view.appendChild(el('<div><h2 class="title">رتّب الكلمات</h2><div id="line" style="font-size:30px;font-weight:800;min-height:80px;text-align:center;color:var(--ink)"></div>'+
         '<div class="row" id="pool"></div><div class="row" id="after"></div></div>'));
       const poolEl=view.querySelector('#pool'), lineEl=view.querySelector('#line');
       shuffle(st.tokens).forEach(t=>{
