@@ -172,6 +172,25 @@ function sayThen(first, second, gap){
     setTimeout(function(){ say(second); }, 1600);
   }
 }
+function sayChain(list){
+  // تتابع واحد: كل مقطع يبدأ بعد ما اللي قبله يخلص، ومفيش مؤقت تاني بيقطع
+  var i=0, live=null;
+  function next(){
+    if(i>=list.length) return;
+    var t=list[i++];
+    if(!t || !AUDIO[t]) return next();
+    say(t);
+    var a=curAudio;
+    if(!a) return next();
+    live=a;
+    var fired=false;
+    function go(){ if(fired) return; fired=true; try{ a.removeEventListener('ended',go); }catch(e){} if(live===a) next(); }
+    try{ a.addEventListener('ended',go); }catch(e){}
+    var wait=function(){ var d=(isFinite(a.duration)&&a.duration>0)?a.duration*1000:9000; setTimeout(go,d+700); };
+    if(isFinite(a.duration)&&a.duration>0) wait(); else a.addEventListener('loadedmetadata',wait,{once:true});
+  }
+  next();
+}
 function afterVoice(fn, cap){
   var mine=curAudio, fired=false;
   function fin(){ if(fired) return; fired=true; try{ if(mine) mine.removeEventListener('ended',fin); }catch(e){} fn(); }
@@ -1464,9 +1483,9 @@ routes.passage=function(pp){
     '<div class="row"><button class="btn primary" id="bRead">🔊 استمع إلى القصة</button></div></div>'+
     '<div id="qbox"></div></div>');
   view.appendChild(wrap);
-  wrap.querySelector('#bP1Ins').addEventListener('click',function(){ sayThen(P1INS, ps.text, 260); });
+  wrap.querySelector('#bP1Ins').addEventListener('click',function(){ sayChain([P1INS, ps.text]); });
   wrap.querySelector('#bRead').addEventListener('click',function(){ say(ps.text); });
-  if(AUDIO[P1INS]) sayThen(P1INS, ps.text, 300); else setTimeout(function(){ say(ps.text); },250);
+  sayChain([P1INS, ps.text, (ps.qs[0]&&ps.qs[0].say)||'']);
   function askQ(){
     var box=wrap.querySelector('#qbox');
     if(qi>=ps.qs.length){
@@ -1499,10 +1518,6 @@ routes.passage=function(pp){
     if(qi>0) say(q.say);
   }
   askQ();
-  setTimeout(function(){
-    var first=(ps.qs[0]&&ps.qs[0].say)||'';
-    if(first) sayThen(ps.text, first, 350); else say(ps.text);
-  },300);
 };
 routes.stage2=function(){};
 routes.words=function(){
