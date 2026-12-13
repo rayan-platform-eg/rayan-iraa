@@ -1197,11 +1197,13 @@ function itemDrill(st,backHash,backLabel){
     const noVoice=!AUDIO[it.say||''];
     view.innerHTML='';
     view.appendChild(el('<div><div class="row" style="margin:0 0 10px">'+
+      '<button class="btn" id="bDrillIns">🔊 اسمع التعليمات</button>'+
       (noVoice?'':'<button class="btn" id="bReplay">🔊 '+UI.listen+'</button>')+
       testBtn+
       '<a class="btn" href="'+backHash+'">← '+backLabel+'</a></div>'+
       (noVoice&&it.say?'<div class="q-written">'+it.say+'</div>':'')+
       '<p class="quiz-ins" id="drillIns">'+(UI[st.ins]||'')+'</p>'+
+      '<div class="score-bar"><i style="width:'+Math.round(idx/Math.max(1,st.items.length)*100)+'%"></i></div>'+
       '<div class="math-card">'+it.q+'</div>'+
       '<div class="opt-grid" id="opts"></div><div class="row" id="after"></div></div>'));
     const grid=view.querySelector('#opts');
@@ -1221,6 +1223,8 @@ function itemDrill(st,backHash,backLabel){
       });
       grid.appendChild(b);
     });
+    const insB=view.querySelector('#bDrillIns');
+    if(insB) insB.addEventListener('click',function(){ LAST_INS=''; sayThen(UI[st.ins]||'', it.say||'', 260); });
     const repB=view.querySelector('#bReplay');
     if(repB) repB.addEventListener('click',()=>say(it.say));
     if(UI[st.ins] && LAST_INS!==st.ins){ LAST_INS=st.ins; sayThen(UI[st.ins], it.say, 320); }

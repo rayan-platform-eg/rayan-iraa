@@ -649,3 +649,9 @@ button,input,select,textarea{color:inherit;font-family:inherit}
 /* علامات الحساب: رموز نصية بخط التطبيق، مش إيموجي ملوّن */
 .math-eq b,.math-ask{font-family:inherit;font-variant-emoji:text;-webkit-font-feature-settings:normal}
 .imla-star{font-size:22px;margin-inline-start:10px;color:var(--ink);white-space:nowrap}
+
+/* أهداف لمس ٤٤×٤٤ على الأقل */
+.lcell .lopen{height:44px;min-height:44px}
+.pen{min-width:44px;min-height:44px}
+#pool .btn,.row .btn{min-height:44px}
+.board-tools .btn{min-height:44px}
