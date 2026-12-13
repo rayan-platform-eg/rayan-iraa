@@ -133,6 +133,7 @@ function say(text, opts){
   if(file){
     try{
       curAudio = new Audio('audio/'+file);
+      try{ window.__cur=curAudio; }catch(e){}
       curAudio.volume = opts.vol||1;
       try{ curAudio.playbackRate = (typeof RATE==='number'?RATE:1); }catch(e){}
       const mine=curAudio;
@@ -177,6 +178,7 @@ function sayThen(first, second, gap){
 function sayChain(list){
   // تتابع واحد: كل مقطع يبدأ بعد ما اللي قبله يخلص، وأي تشغيل جديد يلغي التتابع ده
   var i=0, live=null, me={};
+  CHAIN=me;   // لازم ناخد الملكية قبل أول تشغيل، وإلا أول next() هيرجع فورًا
   function next(){
     if(CHAIN!==me) return;
     if(i>=list.length) return;
