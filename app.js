@@ -199,8 +199,14 @@ function sayChain(list){
   next();
 }
 function afterVoice(fn, cap){
-  var mine=curAudio, fired=false;
-  function fin(){ if(fired) return; fired=true; try{ if(mine) mine.removeEventListener('ended',fin); }catch(e){} fn(); }
+  // الجلسة وقت الجدولة: لو المستخدم اتنقل، الكولباك ما ينفّذش (سواء جاء من حدث ended أو من مؤقت)
+  var mine=curAudio, fired=false, sess=VIEW_SESSION;
+  function fin(){
+    if(fired) return; fired=true;
+    try{ if(mine) mine.removeEventListener('ended',fin); }catch(e){}
+    if(sess!==VIEW_SESSION) return;
+    try{ fn(); }catch(e){}
+  }
   try{ if(mine) mine.addEventListener('ended',fin); }catch(e){}
   setTimeout(fin, mine? (cap||3400) : 1100);
 }
