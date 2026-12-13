@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v41';
+const CACHE_NAME='iqra-v42';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -263,7 +263,7 @@ function daysCap(n){
 function lettersCap(n){
   if(n===1) return 'حرف اتعلمته';
   if(n===2) return 'حرفين اتعلمتهم';
-  return n<=10 ? 'حروف اتعلمتها' : 'حرف اتعلمته';
+  return n<=10 ? 'حروف تعلمتها' : 'حرف اتعلمته';
 }
 function testsCap(n){
   if(n===1) return 'اختبار نجحت فيه';
@@ -377,6 +377,11 @@ const PLAN = (function(){
     var practice = items.slice(0, Math.max(0, items.length-5));
     days.push({n:d, stage:items[0].stage, practice:practice, quiz:quiz, review:[], video:null, test:null});
   }
+  // المسار لازم يبقى ٣٠ يوم بالظبط زي ما بنقول للمستخدم
+  while(days.length && days.length<30){
+    var last=days[days.length-1];
+    days.push({n:days.length+1, stage:last.stage, practice:last.practice.slice(), quiz:last.quiz.slice(), review:[], video:null, test:null});
+  }
   // آخر يوم لكل مرحلة = يوم اختبارها (نفحص كل عناصر اليوم مش أولها بس)
   var lastOf={};
   days.forEach(function(day){
@@ -483,7 +488,7 @@ function stepShell(title, idx, total){
   var insEl=view.querySelector('#stepIns');
   if(insEl){
     var key='ins_'+curDrillId;
-    insEl.textContent=(UI[key]&&UI[key]!==key)?UI[key]:'استمع السؤال، وثم اختر الإجابة الصح';
+    insEl.textContent=(UI[key]&&UI[key]!==key)?UI[key]:'استمع إلى السؤال ثم اختر الإجابة الصحيحة';
   }
   return view.querySelector('#stepBody');
 }
@@ -652,6 +657,9 @@ function renderStep(it, title, idx, total, onDone){
   it._correctText = (it.kind==='pic') ? '' : String(correct);
   var order = shuffle(opts);
   var head = it.q || '<div class="q-say">🔊</div>';
+  var plainQ = String(it.q||'').replace(/<[^>]+>/g,'').trim();
+  var isGlyphQ = !!(it.opts && plainQ && plainQ.length<=6 && it.opts.indexOf(plainQ)>=0);
+  if(isGlyphQ) head = '<div class="q-say">🔊</div>';
   if(it.kind==='wordpick'){
     head = '<div class="word-card"><span class="w-ico">'+twemoji(it.icon)+'</span><span class="w-txt">؟</span></div>';
   }
@@ -782,7 +790,10 @@ routes.test=function(p){
       return;
     }
     var it=items[i];
-    renderStep(it, 'اختبار '+STAGE_LABEL[stage], i+1, items.length, function(wasOk){ if(wasOk) score++; i++; step(); });
+    renderStep(it, 'اختبار '+STAGE_LABEL[stage], i+1, items.length, function(wasOk){
+      P.stats.total=(P.stats.total||0)+1; if(wasOk) P.stats.correct=(P.stats.correct||0)+1; save();
+      if(wasOk) score++; i++; step();
+    });
   }
   step();
 };
@@ -799,7 +810,7 @@ routes.progress=function(){
   D.math.forEach(function(s){ if(P.stageTests && P.stageTests[s.id]) stagesDone++; });
   var rows=[
     [num(days), daysCap(days)+' من '+num(TOTAL_DAYS)],
-    [num(correct), total? ('إجابة صح من '+num(total)) : 'لم يزل ما جاوبتش'],
+    [num(correct), total? ('إجابة صح من '+num(total)) : 'لم تجب بعد'],
     [num(acc)+'٪', 'نسبة الدقة'],
     [num(lettersDone)+' من ٢٨', lettersCap(lettersDone)],
     [num(stagesDone)+' من '+num(stagesTotal), testsCap(stagesDone)]
@@ -1794,10 +1805,10 @@ routes.exam=function(){
      '<tr><td>—</td><td>مادة حساب — ١٠٠ درجة</td></tr></table>'+
      '<p class="muted">الشكل مأخوذ من النماذج الاسترشادية الرسمية للهيئة.</p></div>';
   h+='<div class="card" style="margin-top:12px"><h3>المصادر الرسمية</h3>'+
-     '<p><a href="#" data-ext="https://eaea.gov.eg/n/" data-ext-title="الهيئة العامة لتعليم الكبار">الموقع الرسمي للهيئة العامة لتعليم الكبار</a></p>'+
-     '<p><a href="#" data-ext="https://eaea.gov.eg/n/?p=173" data-ext-title="استعلام عن النتيجة">استعلام عن النتيجة من موقع الهيئة</a></p>'+
-     '<p><a href="#" data-ext="https://eaea.gov.eg/n/?p=7689" data-ext-title="المناهج التعليمية">المناهج التعليمية</a></p>'+
-     '<p class="muted">الدورات الامتحانية الأربع (يناير، أبريل، يوليو، أكتوبر)، وأصل بطاقة الرقم القومي السارية، ونظام الامتحان الفوري، ومدة إعلان النتيجة: من الدليل الاسترشادي الصادر عن الهيئة العامة لتعليم الكبار (مايو ٢٠٢٢). المستندات الإضافية ليس مُعلنة على موقع الهيئة — اسأل الفرع.</p></div>';
+     '<p><a href="https://eaea.gov.eg/n/" target="_blank" rel="noopener" data-ext="https://eaea.gov.eg/n/" data-ext-title="الهيئة العامة لتعليم الكبار">الموقع الرسمي للهيئة العامة لتعليم الكبار</a></p>'+
+     '<p><a href="https://eaea.gov.eg/n/?p=173" target="_blank" rel="noopener" data-ext="https://eaea.gov.eg/n/?p=173" data-ext-title="استعلام عن النتيجة">استعلام عن النتيجة من موقع الهيئة</a></p>'+
+     '<p><a href="https://eaea.gov.eg/n/?p=7689" target="_blank" rel="noopener" data-ext="https://eaea.gov.eg/n/?p=7689" data-ext-title="المناهج التعليمية">المناهج التعليمية</a></p>'+
+     '<p class="muted">الدورات الامتحانية الأربع (يناير، أبريل، يوليو، أكتوبر)، وأصل بطاقة الرقم القومي السارية، ونظام الامتحان الفوري، ومدة إعلان النتيجة: من الدليل الاسترشادي الصادر عن الهيئة العامة لتعليم الكبار (مايو ٢٠٢٢). المستندات الإضافية ليست معلنة على موقع الهيئة — اسأل الفرع.</p></div>';
   h+='<div class="row"><a class="btn amber" href="#/practice">'+UI.practice+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
   bindSay(); say(UI.ins_exam);
@@ -1807,7 +1818,7 @@ routes.practice=function(){
   let h='<h2 class="title">'+icon('ico-practice.svg','t-ico')+' '+UI.practice+'</h2><div class="list">';
   D.papers.forEach(p=>{
     h+='<a class="card" href="#/paper/'+p.id+'" style="text-decoration:none;display:block" data-say="'+p.title+'">'+
-       '<h3>'+p.title+'</h3><p>٤ أسئلة مثل ورقة الهيئة: كوّن كلمة، رتّب جملة، اكتب الذي بتسمعه، موضوع تعبير.</p></a>';
+       '<h3>'+p.title+'</h3><p>٩ خطوات مثل ورقة الهيئة: كوّن كلمة، رتّب جملة، اكتب ما تسمعه، موضوع تعبير.</p></a>';
   });
   h+='</div>';
   view.appendChild(el('<div>'+h+'</div>'));
@@ -1822,7 +1833,7 @@ routes.paper=function(p){
   paper.dictation.forEach(w=>steps.push({kind:'dictation',word:w}));
   steps.push({kind:'topic',topic:paper.topic,model:paper.model});
   function step(){
-    if(qi>=steps.length){ view.innerHTML=''; view.appendChild(el('<div><h2 class="title">'+paper.title+'</h2><div class="card" style="text-align:center"><h3>أنهيت النموذج 🎉</h3></div><div class="row"><a class="btn primary" href="#/practice">نماذج مرة أخرىة</a></div></div>')); return; }
+    if(qi>=steps.length){ view.innerHTML=''; view.appendChild(el('<div><h2 class="title">'+paper.title+'</h2><div class="card" style="text-align:center"><h3>أنهيت النموذج 🎉</h3></div><div class="row"><a class="btn primary" href="#/practice">نماذج أخرى</a></div></div>')); return; }
     const st=steps[qi];
     view.innerHTML='';
     if(st.kind==='build'||st.kind==='dictation'){
@@ -1903,7 +1914,10 @@ routes.finaltest=function(){
       return;
     }
     var it=items[i];
-    renderStep(it, 'الاختبار الشامل', i+1, items.length, function(wasOk){ if(wasOk) score++; i++; step(); });
+    renderStep(it, 'الاختبار الشامل', i+1, items.length, function(wasOk){
+      P.stats.total=(P.stats.total||0)+1; if(wasOk) P.stats.correct=(P.stats.correct||0)+1; save();
+      if(wasOk) score++; i++; step();
+    });
   }
   step();
 };
@@ -1928,7 +1942,7 @@ routes.cert=function(){
   });
   view.querySelector('#bVoice').addEventListener('click',()=>{
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){ toast('الصوت ليس متاح — اكتب الاسم'); return; }
+    if(!SR){ toast('الصوت غير متاح — اكتب الاسم'); return; }
     const r=new SR(); r.lang='ar-EG'; r.onresult=e=>{ view.querySelector('#nm').value=e.results[0][0].transcript; };
     r.start(); say('قول اسمك');
   });
@@ -2335,7 +2349,7 @@ var MIC=null;
 function startMic(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   var mic=$('#sMic');
-  if(!SR){ toast('الصوت ليس متاح — اكتب بالكيبورد'); say('الصوت ليس متاح'); return; }
+  if(!SR){ toast('الصوت غير متاح — اكتب بالكيبورد'); say('الصوت غير متاح'); return; }
   if(MIC){ try{ MIC.stop(); }catch(e){} MIC=null; mic.classList.remove('on'); return; }
   var r=new SR(); r.lang='ar-EG'; r.interimResults=false; r.maxAlternatives=1;
   MIC=r; mic.classList.add('on');
