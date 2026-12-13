@@ -630,3 +630,8 @@ button,input,select,textarea{color:inherit;font-family:inherit}
 /* الحروف في الشبكة: مساحة كافية للعلامات فوق وتحت، مفيش قص */
 .lcell .lcard{padding:10px 4px;line-height:1.6;font-size:clamp(30px,8.6vw,42px)}
 .lcell .lcard .st{top:2px;inset-inline-end:4px}
+
+/* الإجابة المخفية قبل الحل: ما تظهرش */
+.hide-target{visibility:hidden}
+/* شريط التقدم يمتلئ من اليمين في واجهة عربية */
+.score-bar{direction:rtl}
