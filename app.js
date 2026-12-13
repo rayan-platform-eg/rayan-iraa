@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v39';
+const CACHE_NAME='iqra-v40';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -1027,7 +1027,7 @@ function shapesGrid(){
   let h='<h2 class="title">'+icon('ico-shapes.svg','t-ico')+' '+UI.shapes+'</h2><div class="letters-grid">';
   D.letters.forEach((l,i)=>{
     h+='<div class="lcell"><button class="lcard" data-i="'+i+'" aria-label="'+l.name+'">'+l.forms[0]+'</button>'+
-       '<button class="lopen" data-open="'+i+'" aria-label="افتح">📖</button></div>';
+       '<button class="lopen" data-open="'+i+'" aria-label="افتح الدرس">'+icon('ico-reading.svg','lo-ico')+'</button></div>';
   });
   h+='</div><div class="row"><a class="btn primary" href="#/stage/shapes/drill">🎯 '+UI.ins_drill+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
