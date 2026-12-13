@@ -402,6 +402,7 @@ html.fs3 #view{zoom:1.12}
 html.dark .seg-b{background:var(--eq-surface-alt);color:var(--eq-text);border-color:var(--eq-border-strong)}
 html.dark .seg-b.on{background:var(--eq-primary);color:var(--eq-on-primary);border-color:var(--eq-primary)}
 .quiz-ins{font-size:18px;color:var(--eq-text-secondary);text-align:center;margin:0 0 8px}
+.q-written{font-family:"Noto Naskh Arabic",inherit;font-size:22px;font-weight:700;line-height:1.75;text-align:center;color:var(--eq-text);margin:0 0 10px;padding:0 4px}
 
 /* أيقونات الهيدر — مجموعة واحدة، وزن واحد، مقاس واحد */
 .hdr-actions{gap:8px}

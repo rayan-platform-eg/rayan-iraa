@@ -74,7 +74,7 @@ function testableStages(){
   return out;
 }
 function stageComplete(id){ return stageDone(id) || !!((P.stageTests||{})[id]); }
-function mathLive(){ return D.math.filter(function(m){ return m.items.every(function(it){ return !!AUDIO[it.say]; }); }); }
+function mathLive(){ return D.math.filter(function(m){ return (m.items||[]).length>0; }); }
 function mathAllDone(){ return D.math.every(function(s){ return (P.drills[s.id]||0)>=s.items.length || !!((P.stageTests||{})[s.id]); }); }
 var BADGE_STAGES = STAGES.map(function(s){ return {id:s.id, badge:s.badge, label:s.label}; })
   .concat(['sunmoon','hamza','tamarbuta','dictation','fluency'].map(function(k){
@@ -98,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v57';
+const CACHE_NAME='iqra-v58';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -625,8 +625,15 @@ function stepShell(title, idx, total){
 function renderStep(it, title, idx, total, onDone){
   window.IQRA_CURRENT = it;
   var body=stepShell(title, idx, total);
+  var noVoice = !AUDIO[it.say||''];
   var rep=view.querySelector('#bReplay');
-  if(rep) rep.addEventListener('click',function(){ say(it.say||''); });
+  if(noVoice){
+    if(rep) rep.remove();
+    var insEl2=view.querySelector('#stepIns');
+    if(insEl2 && it.say) insEl2.textContent='اقرأ السؤال ثم اختر الإجابة الصحيحة';
+  } else if(rep){
+    rep.addEventListener('click',function(){ say(it.say||''); });
+  }
   var answered=false, advanced=false;
   function adv(okFlag){
     if(advanced) return; advanced=true;
@@ -793,6 +800,7 @@ function renderStep(it, title, idx, total, onDone){
   if(it.kind==='wordpick'){
     head = '<div class="word-card"><span class="w-ico">'+twemoji(it.icon)+'</span><span class="w-txt">؟</span></div>';
   }
+  if(noVoice && it.say) head = '<div class="q-written">'+it.say+'</div>'+head;
   body.appendChild(el('<div><div class="math-card">'+head+'</div><div class="opt-grid" id="opts"></div></div>'));
   var grid=body.querySelector('#opts');
   order.forEach(function(o){
@@ -1099,11 +1107,13 @@ function itemDrill(st,backHash,backLabel){
       return;
     }
     const it=st.items[idx];
+    const noVoice=!AUDIO[it.say||''];
     view.innerHTML='';
     view.appendChild(el('<div><div class="row" style="margin:0 0 10px">'+
-      '<button class="btn" id="bReplay">🔊 '+UI.listen+'</button>'+
+      (noVoice?'':'<button class="btn" id="bReplay">🔊 '+UI.listen+'</button>')+
       testBtn+
       '<a class="btn" href="'+backHash+'">← '+backLabel+'</a></div>'+
+      (noVoice&&it.say?'<div class="q-written">'+it.say+'</div>':'')+
       '<div class="math-card">'+it.q+'</div>'+
       '<div class="opt-grid" id="opts"></div><div class="row" id="after"></div></div>'));
     const grid=view.querySelector('#opts');
@@ -1122,7 +1132,8 @@ function itemDrill(st,backHash,backLabel){
       });
       grid.appendChild(b);
     });
-    view.querySelector('#bReplay').addEventListener('click',()=>say(it.say));
+    const repB=view.querySelector('#bReplay');
+    if(repB) repB.addEventListener('click',()=>say(it.say));
     setTimeout(()=>say(it.say),200);
   }
   step();
