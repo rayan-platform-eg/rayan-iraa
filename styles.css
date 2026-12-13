@@ -105,6 +105,10 @@ button{font-family:inherit}
 .word-card .w-txt{font-size:52px;font-weight:800;color:var(--olive)}
 .word-card .w-txt b{color:var(--amber)}
 .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+/* شبكة منتظمة: ٣ اختيارات في صف واحد، أو ٤ في ٢×٢ — مفيش خيار لوحده في النص */
+.opt-grid:has(> .opt:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}
+@media (max-width:420px){.opt-grid:has(> .opt:nth-child(3):last-child){grid-template-columns:repeat(3,1fr);gap:8px}
+  .opt-grid:has(> .opt:nth-child(3):last-child) .opt{min-height:78px;font-size:30px}}
 .opt{min-height:96px;background:var(--card);border:4px solid var(--ink);border-radius:16px;font-size:38px;font-weight:800;
   display:grid;place-items:center;cursor:pointer;padding:6px}
 .opt:active{transform:scale(.96)}
