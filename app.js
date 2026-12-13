@@ -903,6 +903,18 @@ function renderStep(it, title, idx, total, onDone){
   if(!noVoice && (it.kind==='pic' || (it.kind==='text' && !/^m_/.test(stg) && stg!=='letters' && stg!=='shapes' && stg!=='harakat'))){
     head='<div class="q-say">🔊</div>';
   }
+  // نفس حماية itemDrill: مفيش إجابة ظاهرة قبل الاختيار في مسارات renderStep كمان
+  var HIDDEN_Q=null;
+  if(stg==='m_place'){ head=String(head).replace(/class="place-col hot"/g,'class="place-col"'); }
+  if(/^(m_num|m_teens|m_tens|m_big)$/.test(stg) && AUDIO[it.say||'']){
+    HIDDEN_Q=head; head='<div class="q-say">🔊</div>';
+  }
+  function revealHead(){
+    if(HIDDEN_Q===null) return;
+    var hc=body.querySelector('.math-card');
+    if(hc){ hc.innerHTML=HIDDEN_Q; }
+    HIDDEN_Q=null;
+  }
   body.appendChild(el('<div>'+preQ+'<div class="math-card">'+head+'</div><div class="opt-grid" id="opts"></div></div>'));
   var grid=body.querySelector('#opts');
   order.forEach(function(o){
@@ -911,7 +923,7 @@ function renderStep(it, title, idx, total, onDone){
     b.dataset.c=(o===correct)?'1':'0';
     b.addEventListener('click',function(){
       if(it.kind==='wordpick') say(String(o));
-      if(o===correct){ b.classList.add('ok'); ok(); }
+      if(o===correct){ b.classList.add('ok'); revealHead(); ok(); }
       else bad(b);
     });
     grid.appendChild(b);
