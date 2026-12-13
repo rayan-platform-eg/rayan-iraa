@@ -1229,15 +1229,22 @@ function itemDrill(st,backHash,backLabel){
       (noVoice&&it.say?'<div class="q-written">'+it.say+'</div>':'')+
       '<p class="quiz-ins" id="drillIns">'+(UI[st.ins]||'')+'</p>'+
       '<div class="score-bar"><i style="width:'+Math.round(idx/Math.max(1,st.items.length)*100)+'%"></i></div>'+
-      '<div class="math-card">'+it.q+'</div>'+
+      '<div class="math-card" id="drillCard">'+it.q+'</div>'+
       '<div class="opt-grid" id="opts"></div><div class="row" id="after"></div></div>'));
+    // الإجابة ما تظهرش قبل الحل: تمارين التعرف السمعي تخفي الرقم، وتمارين الخانات تخفي التمييز
+    const HIDEQ={m_num:1,m_teens:1,m_tens:1,m_big:1};
+    const cardEl=view.querySelector('#drillCard');
+    let hiddenQ=null;
+    if(cardEl && HIDEQ[st.id]){ hiddenQ=it.q; cardEl.innerHTML='<div class="q-say">🔊</div>'; }
+    if(cardEl && st.id==='m_place'){ cardEl.innerHTML=String(it.q).replace(/class="place-col hot"/g,'class="place-col"'); }
+    function revealQ(){ if(cardEl && hiddenQ!==null){ cardEl.innerHTML=hiddenQ; hiddenQ=null; } }
     const grid=view.querySelector('#opts');
     shuffle(it.opts).forEach(o=>{
       const shown=/^[0-9a-f]{4,5}$/.test(String(o)) ? twemoji(o) : o;
       const b=el('<button class="opt'+(o.charAt(0)==='<'?' grp-opt':'')+'">'+shown+'</button>');
       b.addEventListener('click',()=>{
         if(o===it.opts[it.a]){
-          b.classList.add('ok'); idx++;
+          b.classList.add('ok'); revealQ(); idx++;
           toast('✔️ إجابة صحيحة',1000);
           grid.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
           setTimeout(step,900);
