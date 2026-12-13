@@ -1430,9 +1430,12 @@ function readingHome(){
 }
 // قصص القراءة: نص طويل متدرج + أسئلة فهم
 routes.passages=function(){
-  setIns('اقرأ القصة ثم أجب');
+  var PINS='استمع إلى القصة ثم أجب';
+  setIns(PINS);
   view.innerHTML='';
-  var h='<h2 class="title">📖 قصص للقراءة</h2><p class="sub">اقرأ القصة، ثم جاوب على الأسئلة</p><div class="list">';
+  var h='<h2 class="title">📖 قصص للقراءة</h2><p class="quiz-ins" id="pIns">'+PINS+'</p>'+
+        '<div class="row" style="margin:0 0 8px"><button class="btn" id="bPIns">🔊 اسمع التعليمات</button></div>'+
+        '<div class="list">';
   D.passages.forEach(function(ps,i){
     var done=P.drills['passage'+i]?' · ✔':'';
     h+='<a class="item" href="#/passage/'+i+'" data-say="'+ps.title+'">'+
@@ -1440,20 +1443,26 @@ routes.passages=function(){
   });
   h+='</div><div class="row"><a class="btn" href="#/reading">← رجوع</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
-  bindSay(); say('اقرأ القصة ثم أجب');
+  view.querySelector('#bPIns').addEventListener('click',function(){ say(PINS); });
+  bindSay(); say(PINS);
 };
 routes.passage=function(pp){
   var i=+(pp&&pp[0])||0, ps=D.passages[i];
   if(!ps){ go('#/passages'); return; }
-  setIns('اقرأ القصة بصوت عالي');
+  var P1INS='استمع إلى القصة، ويمكنك القراءة بصوت عالٍ إن أردت';
+  setIns(P1INS);
   var qi=0;
   view.innerHTML='';
   var wrap=el('<div><h2 class="title">📖 '+ps.title+'</h2>'+
+    '<p class="quiz-ins" id="p1Ins">'+P1INS+'</p>'+
+    '<div class="row" style="margin:0 0 8px"><button class="btn" id="bP1Ins">🔊 اسمع التعليمات</button></div>'+
     '<div class="card"><div class="passage">'+ps.text+'</div>'+
     '<div class="row"><button class="btn primary" id="bRead">🔊 استمع إلى القصة</button></div></div>'+
     '<div id="qbox"></div></div>');
   view.appendChild(wrap);
+  wrap.querySelector('#bP1Ins').addEventListener('click',function(){ sayThen(P1INS, ps.text, 260); });
   wrap.querySelector('#bRead').addEventListener('click',function(){ say(ps.text); });
+  if(AUDIO[P1INS]) sayThen(P1INS, ps.text, 300); else setTimeout(function(){ say(ps.text); },250);
   function askQ(){
     var box=wrap.querySelector('#qbox');
     if(qi>=ps.qs.length){
@@ -1461,7 +1470,7 @@ routes.passage=function(pp){
       box.innerHTML='';
       box.appendChild(el('<div class="card done-card">'+
         '<h3 class="title" style="justify-content:center">أنهيت القصة</h3>'+
-        '<div class="row"><button class="btn primary" id="bNextP">القصة التاليا ➜</button>'+
+        '<div class="row"><button class="btn primary" id="bNextP">القصة التالية ➜</button>'+
         '<a class="btn" href="#/passages">كل القصص</a></div></div>'));
       setTimeout(function(){ say(UI.praise); }, 1150);
       var nb=box.querySelector('#bNextP');
@@ -1527,9 +1536,13 @@ routes.sentences=function(){
     const s=D.sentences[idx];
     const others=shuffle(D.sentences.filter(x=>x.s!==s.s)).slice(0,2).map(x=>x.icon);
     view.innerHTML='';
-    view.appendChild(el('<div><div class="card" style="text-align:center"><div style="font-size:30px;font-weight:800;line-height:1.6">'+s.s+'</div>'+
+    var SINS='استمع إلى الجملة، ثم اضغط على الصورة المناسبة';
+    view.appendChild(el('<div><p class="quiz-ins" id="sIns">'+SINS+'</p>'+
+      '<div class="row" style="margin:0 0 8px"><button class="btn" id="bSIns">🔊 اسمع التعليمات</button></div>'+
+      '<div class="card" style="text-align:center"><div style="font-size:30px;font-weight:800;line-height:1.6">'+s.s+'</div>'+
       '<div class="row"><button class="btn" id="bR">🔊 '+UI.read_sentence+'</button></div></div>'+
       '<div class="opt-grid" id="opts"></div></div>'));
+    view.querySelector('#bSIns').addEventListener('click',function(){ sayThen(SINS, s.s, 260); });
     const grid=view.querySelector('#opts');
     shuffle([s.icon].concat(others)).forEach(ic=>{
       const b=el('<button class="opt pic" aria-label="اختيار صورة">'+twemoji(ic)+'</button>');
@@ -1540,7 +1553,8 @@ routes.sentences=function(){
       grid.appendChild(b);
     });
     view.querySelector('#bR').addEventListener('click',()=>say(s.s));
-    setTimeout(()=>say(s.s),200);
+    if(LAST_INS!==SINS && AUDIO[SINS]){ LAST_INS=SINS; sayThen(SINS, s.s, 300); }
+    else setTimeout(()=>say(s.s),200);
   }
   step();
 };
@@ -2101,7 +2115,18 @@ routes.paper=function(p){
   function step(){
     if(qi>=steps.length){ view.innerHTML=''; view.appendChild(el('<div><h2 class="title">'+paper.title+'</h2><div class="card" style="text-align:center"><h3>أنهيت النموذج</h3></div><div class="row"><a class="btn primary" href="#/practice">نماذج أخرى</a></div></div>')); return; }
     const st=steps[qi];
+    const PINS={build:'ركّب الكلمة من الحروف', order:'رتّب الكلمات', dictation:UI.ins_dictation, topic:'استمع إلى النموذج، ثم اكتب موضوعًا في ثلاثة أسطر'};
+    const insT=PINS[st.kind]||'';
+    let spokeIns=false;
+    function stepSpeak(thenText){
+      if(!spokeIns && insT && AUDIO[insT]){ spokeIns=true; sayThen(insT, thenText||'', 300); }
+      else if(thenText) setTimeout(function(){ say(thenText); },200);
+      else if(insT) say(insT);
+    }
     view.innerHTML='';
+    view.appendChild(el('<div><p class="quiz-ins">'+insT+'</p>'+
+      '<div class="row" style="margin:0 0 8px"><button class="btn" id="bPapIns">🔊 اسمع التعليمات</button></div></div>'));
+    view.querySelector('#bPapIns').addEventListener('click',function(){ spokeIns=false; stepSpeak(null); });
     if(st.kind==='build'||st.kind==='dictation'){
       const word=st.word, letters=word.split('');
       let built='';
@@ -2123,7 +2148,7 @@ routes.paper=function(p){
         });
         poolEl.appendChild(b);
       });
-      setTimeout(()=>say(st.kind==='dictation'?word:'كوّن كلمة'),200);
+      stepSpeak(st.kind==='dictation'?word:'كوّن كلمة');
     } else if(st.kind==='order'){
       const answer=st.tokens.join(' ');
       let built=[];
@@ -2148,7 +2173,7 @@ routes.paper=function(p){
         '<p class="muted">'+st.model+'</p></div><div class="row"><button class="btn amber" id="bNext">'+UI.next+' ➜</button></div></div>'));
       view.querySelector('#bM').addEventListener('click',()=>say(st.model));
       view.querySelector('#bNext').addEventListener('click',()=>{ qi++; step(); });
-      setTimeout(()=>say(st.topic),200);
+      stepSpeak(st.topic);
     }
   }
   step();
