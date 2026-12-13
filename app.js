@@ -98,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v59';
+const CACHE_NAME='iqra-v63';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -809,8 +809,8 @@ function renderStep(it, title, idx, total, onDone){
   if(it.kind==='wordpick'){
     head = '<div class="word-card"><span class="w-ico">'+twemoji(it.icon)+'</span><span class="w-txt">؟</span></div>';
   }
-  if(noVoice && it.say) head = '<div class="q-written">'+it.say+'</div>'+head;
-  body.appendChild(el('<div><div class="math-card">'+head+'</div><div class="opt-grid" id="opts"></div></div>'));
+  var preQ = (noVoice && it.say) ? ('<div class="q-written">'+it.say+'</div>') : '';
+  body.appendChild(el('<div>'+preQ+'<div class="math-card">'+head+'</div><div class="opt-grid" id="opts"></div></div>'));
   var grid=body.querySelector('#opts');
   order.forEach(function(o){
     var label = (it.kind==='pic') ? twemoji(o) : o;
