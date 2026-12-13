@@ -69,7 +69,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — دوس على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v31';
+const CACHE_NAME='iqra-v32';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -958,6 +958,7 @@ function itemDrill(st,backHash,backLabel){
       b.addEventListener('click',()=>{
         if(o===it.opts[it.a]){
           b.classList.add('ok'); idx++;
+          toast('✔️ إجابة صحيحة',1000);
           grid.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
           setTimeout(step,900);
         } else {
