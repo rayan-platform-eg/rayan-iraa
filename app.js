@@ -2555,7 +2555,27 @@ routes.settings=function(){
     var as=document.querySelector('script[src*="app.js?v="]'); if(as) appV=as.getAttribute('src').split('v=')[1];
     var cs=document.querySelector('link[href*="styles.css?v="]'); if(cs) cssV=cs.getAttribute('href').split('v=')[1];
   }catch(e){}
-  view.querySelector('#verLine').textContent='اقرأ — نسخة التطبيق '+appV+'، نسخة التصميم '+cssV+'، نسخة الكاش '+CACHE_NAME+'.';
+  function verText(appV,cssV,cacheV){
+    return 'اقرأ — نسخة التطبيق '+num(appV)+'، نسخة التصميم '+num(cssV)+'، نسخة الكاش '+num(cacheV)+'.';
+  }
+  view.querySelector('#verLine').textContent=verText(appV,cssV,'؟');
+  (async function(){
+    var cacheV='';
+    try{
+      var ks=await caches.keys();
+      var nums=ks.filter(function(k){ return /^iqra-v\d+$/.test(k); }).map(function(k){ return +k.replace('iqra-v',''); });
+      if(nums.length) cacheV=String(Math.max.apply(null,nums));
+    }catch(e){}
+    if(!cacheV){
+      try{
+        var txt=await (await fetch('sw.js',{cache:'no-store'})).text();
+        var mm=txt.match(/CACHE='iqra-v(\d+)'/);
+        if(mm) cacheV=mm[1];
+      }catch(e){}
+    }
+    var el2=view.querySelector('#verLine');
+    if(el2 && cacheV) el2.textContent=verText(appV,cssV,cacheV);
+  })();
   say('الإعدادات');
 };
 /* ===== رجوع جوه المنصة ===== */
