@@ -98,7 +98,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v70';
+const CACHE_NAME='iqra-v71';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -2125,13 +2125,13 @@ routes.cert=function(){
 function makeCert(name){
   const c=document.createElement('canvas'); c.width=1080; c.height=1350;
   const g=c.getContext('2d');
-  g.fillStyle='#FBF6EC'; g.fillRect(0,0,1080,1350);
-  g.strokeStyle='#1E4D3D'; g.lineWidth=18; g.strokeRect(40,40,1000,1270);
-  g.strokeStyle='#E9A200'; g.lineWidth=6; g.strokeRect(70,70,940,1210);
-  g.fillStyle='#1E4D3D'; g.textAlign='center';
+  g.fillStyle='#FAF7F0'; g.fillRect(0,0,1080,1350);
+  g.strokeStyle='#22406B'; g.lineWidth=18; g.strokeRect(40,40,1000,1270);
+  g.strokeStyle='#B8863B'; g.lineWidth=6; g.strokeRect(70,70,940,1210);
+  g.fillStyle='#22406B'; g.textAlign='center';
   g.font='700 54px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('منصة اقرأ', 540, 200);
-  g.fillStyle='#B36A00'; g.font='700 72px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('وسام محو الأمية', 540, 330);
-  g.fillStyle='#14201C'; g.font='700 46px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('هذا وسام محو الأمية للدارس', 540, 470);
+  g.fillStyle='#8A5A1E'; g.font='700 72px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('وسام محو الأمية', 540, 330);
+  g.fillStyle='#1C2434'; g.font='700 46px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillText('هذا وسام محو الأمية للدارس', 540, 470);
   // الاسم الطويل بيتقسم على سطرين ويصغر لحد ما يدخل جوه الإطار
   (function(){
     var maxW=800, size=86, lines=[];
@@ -2152,7 +2152,7 @@ function makeCert(name){
       if(!tooWide && lines.length<=2) break;
       size-=4;
     } while(size>38);
-    g.fillStyle='#1E4D3D';
+    g.fillStyle='#22406B';
     g.font='700 '+size+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';
     if(lines.length===1) g.fillText(lines[0], 540, 610);
     else {
@@ -2160,22 +2160,22 @@ function makeCert(name){
       g.fillText(lines[1], 540, 575+size+8);
     }
   })();
-  g.fillStyle='#14201C'; g.font='400 38px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+  g.fillStyle='#1C2434'; g.font='400 38px "IBM Plex Sans Arabic",Tahoma,sans-serif';
   g.fillText('لإتمام مسار تعلم القراءة والكتابة', 540, 710);
   g.fillText('الحروف والحركات والمدود والسكون والتنوين والشدة', 540, 770);
   g.fillText('والنجاح في الاختبار الشامل', 540, 830);
   const d=new Date();
   const dateStr = d.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
-  g.fillStyle='#3B4A44'; g.font='400 34px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+  g.fillStyle='#4C5668'; g.font='400 34px "IBM Plex Sans Arabic",Tahoma,sans-serif';
   g.fillText(dateStr, 540, 1000);
-  g.font='700 34px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillStyle='#B36A00';
+  g.font='700 34px "IBM Plex Sans Arabic",Tahoma,sans-serif'; g.fillStyle='#8A5A1E';
   g.fillText('جاهز للتقدم لامتحان الهيئة العامة لتعليم الكبار', 540, 1080);
-  g.fillStyle='#14201C'; g.font='400 28px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+  g.fillStyle='#1C2434'; g.font='400 28px "IBM Plex Sans Arabic",Tahoma,sans-serif';
   g.fillText('هذا وسام من المنصة، ليس امتحان رسمي.', 540, 1160);
   g.fillText('امتحان الهيئة العامة لتعليم الكبار بتقدمه بنفسك في الفرع.', 540, 1210);
   const out=view.querySelector('#certOut');
   out.innerHTML='';
-  const img=new Image(); img.src=c.toDataURL('image/png'); img.style.width='100%'; img.style.border='4px solid #14201C'; img.style.borderRadius='16px';
+  const img=new Image(); img.src=c.toDataURL('image/png'); img.style.width='100%'; img.style.border='4px solid #1C2434'; img.style.borderRadius='16px';
   out.appendChild(img);
   const a=el('<a class="btn amber" style="margin-top:12px" download="wasam-iqra.png">⬇️ '+UI.save_cert+'</a>');
   a.href=c.toDataURL('image/png');
