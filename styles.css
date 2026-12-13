@@ -474,3 +474,6 @@ html{overflow-x:hidden;max-width:100%}
   .letters-grid{grid-template-columns:repeat(3,1fr);gap:8px}
   .lcell .lcard{height:92px;min-height:92px;font-size:48px}
 }
+/* أيقونات الواجهة SVG */
+.ui-ico{width:1em;height:1em;display:inline-block;vertical-align:-0.12em;margin:0 2px;flex:0 0 auto}
+.emo-wrap{display:inline-flex;align-items:center;gap:2px}

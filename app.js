@@ -81,7 +81,7 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على «مكتوم» فوق'); } }
-const CACHE_NAME='iqra-v43';
+const CACHE_NAME='iqra-v44';
 let curDrillId='';
 let curAudio=null, sayT=0;
 function stopVoice(){
@@ -169,11 +169,70 @@ function chime(kind){
   else if(kind==='bad'){ mk(220,0,.22,'triangle',.14); mk(165,.12,.25,'triangle',.12); }
   else if(kind==='clap'){ for(let i=0;i<9;i++){ mk(300+Math.random()*900, i*0.11, .09,'square',.05); } mk(880,.05,.3,'sine',.12); }
 }
+
+/* ===== أيقونات الواجهة: SVG مرسومة في الكود بدل الإيموجي ===== */
+const EMO_SVG = {
+ '🔊':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9.5a3.5 3.5 0 010 5"/><path d="M18.5 7a7 7 0 010 10"/></svg>',
+ '🏠':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>',
+ '🔁':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0114-3"/><path d="M20 15a8 8 0 01-14 3"/><path d="M18 3v4h-4"/><path d="M6 21v-4h4"/></svg>',
+ '🎯':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+ '✍':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M14 7l3 3"/></svg>',
+ '🧽':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="8" rx="2"/><path d="M7 11V7h10v4"/></svg>',
+ '👁':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ '📖':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V18c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v12.5"/></svg>',
+ '📚':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="16"/><rect x="13" y="4" width="7" height="16"/></svg>',
+ '🏅':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="5"/><path d="M8 4l2 5M16 4l-2 5"/></svg>',
+ '🏆':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3"/><path d="M12 14v4M9 20h6"/></svg>',
+ '🎉':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l6-14 8 8z"/><path d="M15 4l1 3M20 8l-3 1M18 15l2 2"/></svg>',
+ '💪':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-3a2 2 0 014 0v1"/><path d="M8 11V9a2 2 0 014 0v2"/><path d="M12 11V9a2 2 0 014 0v5a5 5 0 01-5 5H9a5 5 0 01-5-5v-1"/></svg>',
+ '🧭':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-4 2 2-5z" fill="currentColor"/></svg>',
+ '🎬':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 6l2 4M14 6l2 4"/></svg>',
+ '📝':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+ '📊':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+ '🔢':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6h4v12H6zM14 6h4v12h-4z"/></svg>',
+ '⭐':'<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"/></svg>',
+ '✔':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg>',
+ '✅':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg>',
+ '✖':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ '✕':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ '✓':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg>',
+ '🎤':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="10" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4"/></svg>',
+ '🧹':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4l3 9M6 20l4-6 4 2 3-5"/></svg>',
+ '🖊':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M14 7l3 3"/></svg>',
+ '➕':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ '➖':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+ '➜':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5"/><path d="M12 6l-6 6 6 6"/></svg>',
+ '☀':'<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
+ '🌙':'<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14a8 8 0 01-10-10 9 9 0 109.9 10.9z"/></svg>'
+};
+function svgEmoji(root){
+  if(!root) return;
+  const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(function(n){
+    var t=n.nodeValue||'', hit=false;
+    for(var ch of t){ if(EMO_SVG[ch]){ hit=true; break; } }
+    if(!hit) return;
+    var span=document.createElement('span');
+    span.className='emo-wrap';
+    var html='';
+    for(var c of t){
+      if(EMO_SVG[c]) html+=EMO_SVG[c];
+      else html+= c.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    }
+    span.innerHTML=html;
+    n.parentNode.replaceChild(span,n);
+  });
+}
+
 function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
 function icon(name,cls){ return '<img class="'+(cls||'')+'" src="icons/'+name+'" alt="">'; }
 function twemoji(cp,cls){ return '<img class="'+(cls||'')+'" src="icons/'+cp+'.svg" alt="">'; }
+let __emoT=null;
+function scheduleEmoji(){ clearTimeout(__emoT); __emoT=setTimeout(function(){ try{ svgEmoji(view); svgEmoji($('#toast')); }catch(e){} }, 60); }
 function toast(msg,ms){ const t=$('#toast'); t.innerHTML='<div class="t-in">'+msg+'</div>'; t.classList.add('show');
-  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms||1600); }
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms||1600);
+  scheduleEmoji(); }
 function celebrate(text){
   // مفيش أنيميشن احتفالي. التهنئة بتتقال بعد ما الصوت اللي شغال يخلص.
   if(text) afterVoice(function(){ say(text); }, 3000);
@@ -242,6 +301,7 @@ function render(){
   const r=routes[parts[0]]||routes.home;
   view.innerHTML='';
   r(parts.slice(1));
+  try{ svgEmoji(view); }catch(e){}
   view.focus({preventScroll:true});
   window.scrollTo(0,0);
 }
