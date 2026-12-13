@@ -48,7 +48,7 @@ const STAGES = [
       const right = opts[k] || opts[opts.length-1];
       if(opts.indexOf(right)<0) return;
       const shuffled=[right].concat(opts.filter(function(f){ return f!==right; }));
-      items.push({q:'حرف '+L.name+' في '+[UI.pos_first,UI.pos_mid,UI.pos_last][k], opts:shuffled, a:0, word:found[pos], li:D.letters.indexOf(L), pos:k});
+      items.push({q:'حرف '+L.name+' في '+[UI.pos_first,UI.pos_mid,UI.pos_last][k], opts:shuffled, a:0, word:found[pos], li:D.letters.indexOf(L), pos:k, g:L.g, lname:L.name});
     });
   });
   D.shapes=items;
@@ -487,8 +487,7 @@ function buildArabicStream(){
   var out=[];
   D.letters.forEach(function(L){ out.push(letterItem(L)); });
   D.shapes.forEach(function(s){
-    var L=D.letters[s.li];
-    out.push({stage:'shapes', kind:'text', say:s.q, q:'<div class="q-letter">'+L.g+'</div>', opts:s.opts.slice(), a:s.a});
+    out.push({stage:'shapes', kind:'text', say:s.q, q:'<div class="q-letter">'+s.g+'</div>', opts:s.opts.slice(), a:s.a});
   });
   ['harakat','madd','sukun','tanween','shadda'].forEach(function(k){
     D[k].forEach(function(it){
@@ -601,8 +600,7 @@ function diagItems(){
   // كل الحروف بالترتيب اللي في المنهج، سؤال ورا سؤال
   D.letters.forEach(function(L){ var it=letterItem(L); it.noRetry=true; items.push(it); });
   shuffle(D.shapes).slice(0,2).forEach(function(s){
-    var L=D.letters[s.li];
-    items.push({stage:'shapes', kind:'text', say:s.q, q:'<div class="q-letter">'+L.g+'</div>', opts:s.opts.slice(), a:s.a, noRetry:true});
+    items.push({stage:'shapes', kind:'text', say:s.q, q:'<div class="q-letter">'+s.g+'</div>', opts:s.opts.slice(), a:s.a, noRetry:true});
   });
   shuffle(D.harakat).slice(0,2).forEach(function(it){
     items.push({stage:'harakat', kind:'text', say:it.q, q:'<div class="q-big">'+it.q+'</div>', opts:it.opts.slice(), a:it.a, noRetry:true});
@@ -673,7 +671,6 @@ function speakStep(it, insText){
   }
   say(q);
 }
-var LETTER_INS=-1;
 function insForStep(it, noVoice){
   if(it.kind==='card') return 'استمع إلى الدرس ثم اضغط التالي';
   if(it.kind==='build') return 'ركّب الكلمة من الحروف';
@@ -681,13 +678,10 @@ function insForStep(it, noVoice){
   if(it.kind==='match') return 'وصّل كل حرف بما يناسبه';
   if(it.kind==='pic') return 'استمع إلى الجملة، ثم اضغط على الصورة المناسبة';
   if(it.kind==='wordpick') return 'استمع إلى الكلمة، ثم اضغط على الكلمة الصحيحة';
+  if(it.kind==='match') return 'وصّل كل حرف بكلمته';
   var st=it.stage||'';
   if(noVoice) return 'اختر الإجابة الصحيحة';
-  if(st==='letters'){
-    var V=['استمع إلى اسم الحرف ثم اختر شكله','أي حرف سمعت؟ اختر شكله','استمع إلى الحرف، ثم اختر شكله'];
-    LETTER_INS=(LETTER_INS+1)%V.length;
-    return V[LETTER_INS];
-  }
+  if(st==='letters') return 'استمع إلى اسم الحرف ثم اختر شكله';
   if(st==='shapes') return 'استمع إلى السؤال ثم اختر الشكل الصحيح';
   if(st==='harakat') return 'استمع إلى الحرف مع الحركة ثم اختر الإجابة الصحيحة';
   if(/^m_/.test(st)) return 'استمع إلى المسألة ثم اختر الإجابة الصحيحة';
@@ -750,7 +744,7 @@ function renderStep(it, title, idx, total, onDone){
     var pool=shuffle(letters.concat(distractors(it.word)));
     var built='';
     body.appendChild(el('<div>'+
-      '<div class="row"><button class="btn" id="bHearWord">🔊 استمع الكلمة</button></div>'+
+      '<div class="row"><button class="btn" id="bHearWord">🔊 استمع إلى الكلمة</button></div>'+
       '<div id="built" class="built"></div><div class="row" id="pool"></div></div>'));
     var hw=body.querySelector('#bHearWord');
     if(hw) hw.addEventListener('click',function(){ say(it.word); });
@@ -879,6 +873,10 @@ function renderStep(it, title, idx, total, onDone){
     head = '<div class="word-card"><span class="w-ico">'+twemoji(it.icon)+'</span><span class="w-txt">؟</span></div>';
   }
   var preQ = (noVoice && it.say) ? ('<div class="q-written">'+it.say+'</div>') : '';
+  var stg=String(it.stage||'');
+  if(!noVoice && (it.kind==='pic' || (it.kind==='text' && !/^m_/.test(stg) && stg!=='letters' && stg!=='shapes' && stg!=='harakat'))){
+    head='<div class="q-say">🔊</div>';
+  }
   body.appendChild(el('<div>'+preQ+'<div class="math-card">'+head+'</div><div class="opt-grid" id="opts"></div></div>'));
   var grid=body.querySelector('#opts');
   order.forEach(function(o){
@@ -965,8 +963,8 @@ routes.test=function(p){
   var stage=p[0];
   var bank=[];
   if(stage==='letters'){ D.letters.forEach(function(L){ bank.push(letterItem(L)); }); }
-  else if(stage==='shapes'){ D.shapes.forEach(function(s){ var L=D.letters[s.li];
-      bank.push({stage:'shapes',kind:'text',say:s.q,q:'<div class="q-letter">'+L.g+'</div>',opts:s.opts.slice(),a:s.a}); }); }
+  else if(stage==='shapes'){ D.shapes.forEach(function(s){
+      bank.push({stage:'shapes',kind:'text',say:s.q,q:'<div class="q-letter">'+s.g+'</div>',opts:s.opts.slice(),a:s.a}); }); }
   else if(stage==='reading'){
     D.words.forEach(function(w){ bank.push({stage:'reading',kind:'wordpick',say:'اضغط على الكلمة الصح',icon:w.icon,opts:[w.w].concat(pickOthers(D.words,'w',2,w.w)),a:0}); });
     D.sentences.forEach(function(s){ bank.push({stage:'reading',kind:'pic',say:s.s,q:'<div class="q-say">🔊</div>',opts:[s.icon].concat(pickOthers(D.sentences,'icon',2,s.icon)),a:0}); });
@@ -1336,15 +1334,17 @@ function startLetterQuiz(i){
   const conf = ['ب','ت','ث','ن','ي','س','ش','ص','ض','د','ذ','ر','ز','ج','ح','خ','ع','غ','ف','ق','ك','ل','م','ه','و','ط','ظ'];
   const opts=[L.g];
   while(opts.length<4){ const c=conf[Math.floor(Math.random()*conf.length)]; if(!opts.includes(c)) opts.push(c); }
-  renderQuiz({sayText:L.name, options:shuffle(opts), answer:L.g, type:'text',
+  renderQuiz({sayText:L.name, insText:'استمع إلى اسم الحرف ثم اختر شكله', options:shuffle(opts), answer:L.g, type:'text',
     onPass:()=>{ P.letters[L.id]=true; save(); grantBadges(); },
     next:()=>{ const n=i+1; if(n<D.letters.length) go('#/letter/'+n); else go('#/letters'); }});
 }
 function renderQuiz(cfg){
   setIns(UI.ins_drill);
   view.innerHTML='';
-  const wrap=el('<div><p class="quiz-ins">'+(UI['ins_'+curDrillId]||UI.ins_drill||'')+'</p>'+(cfg.sayText?'<div class="quiz-prompt hide-target">'+cfg.sayText+'</div>':'')+
-    '<div class="row" style="margin:0 0 10px"><button class="btn" id="bReplay">🔊 '+UI.listen+'</button></div>'+
+  const insText=cfg.insText||UI['ins_'+curDrillId]||UI.ins_drill||'';
+  const wrap=el('<div><p class="quiz-ins" id="qIns">'+insText+'</p>'+(cfg.sayText?'<div class="quiz-prompt hide-target">'+cfg.sayText+'</div>':'')+
+    '<div class="row" style="margin:0 0 10px"><button class="btn" id="bQIns">🔊 اسمع التعليمات</button>'+
+    '<button class="btn" id="bReplay">🔊 '+UI.listen+'</button></div>'+
     '<div class="opt-grid" id="opts"></div><div class="row" id="after"></div></div>');
   view.appendChild(wrap);
   const grid=wrap.querySelector('#opts');
@@ -1370,7 +1370,10 @@ function renderQuiz(cfg){
     grid.appendChild(b);
   });
   wrap.querySelector('#bReplay').addEventListener('click',()=>say(cfg.sayText));
-  setTimeout(()=>say(cfg.sayText),150);
+  var qi=wrap.querySelector('#bQIns');
+  if(qi) qi.addEventListener('click',function(){ LAST_INS=''; sayThen(insText, cfg.sayText||'', 260); });
+  if(insText && AUDIO[insText] && LAST_INS!==insText){ LAST_INS=insText; sayThen(insText, cfg.sayText||'', 300); }
+  else setTimeout(()=>say(cfg.sayText),150);
 }
 function drillScreen(id){
   curDrillId=id;
@@ -1406,8 +1409,8 @@ function drillScreen(id){
         s.label, idx+1, items.length, function(){ idx++; step(); });
       return;
     }
-    renderQuiz({sayText:it.q, options:shuffle(it.opts), answer:it.opts[it.a], type:'text',
-      next:()=>{ idx++; step(); }});
+    renderQuiz({sayText:it.q, insText:(UI[s.ins]||insForStep({stage:id})), options:shuffle(it.opts),
+      answer:it.opts[it.a], type:'text', next:()=>{ idx++; step(); }});
     const bar=el('<div class="score-bar"><i style="width:'+Math.round(idx/items.length*100)+'%"></i></div>');
     view.appendChild(bar);
   }
@@ -1705,7 +1708,7 @@ routes.free=function(){
       '<button class="btn" id="bClear">🧽 امسح الكل</button>'+
       '<button class="btn primary" id="bHear">🔊 استمع حرفك</button>'+
     '</div>'+
-    '<div class="row"><a class="btn amber" href="#/imla" data-say="إملاء">✍️ إملاء — استمع الكلمة واكتبها</a></div>'+
+    '<div class="row"><a class="btn amber" href="#/imla" data-say="إملاء">✍️ إملاء — استمع إلى الكلمة واكتبها</a></div>'+
     '<div class="lstrip" id="strip" hidden>'+letters+'</div>'+
     '<p class="muted" id="note" style="text-align:center">الرسم يُحفظ لوحده</p></div>');
   view.appendChild(wrap);
@@ -1782,7 +1785,7 @@ routes.free=function(){
 };
 // وضع الإملاء: المنصة تنطق كلمة، المتعلم يكتبها على السبورة، وتتصحح بمطابقة الشكل
 routes.imla=function(){
-  setIns('استمع الكلمة واكتبها');
+  setIns(UI.ins_dictation);
   var WORDS=(function(){
     var src=(D.dictation&&D.dictation.items||[]).map(function(x){ return x.word||x.say; });
     if(!src.length) src=(D.words||[]).map(function(x){ return x.w; });
@@ -1805,7 +1808,7 @@ routes.imla=function(){
   var wrap=el('<div><h2 class="title">✍️ إملاء</h2>'+
     '<div class="dbar"><span class="dday" id="imlaStep">١ من ٥</span><span class="dprog" id="imlaStars">⭐ ٠</span></div>'+
     '<div class="score-bar"><i id="imlaBar" style="width:0%"></i></div>'+
-    '<div class="row"><button class="btn primary" id="bSayWord">🔊 استمع الكلمة</button>'+
+    '<div class="row"><button class="btn primary" id="bSayWord">🔊 استمع إلى الكلمة</button>'+
     '<button class="btn" id="bShowWord">👁️ اعرض الكلمة</button></div>'+
     '<div id="imlaVerdict" class="imla-verdict" aria-live="polite"></div>'+
     '<div class="board-wrap"><canvas id="cv" width="512" height="520"></canvas></div>'+
@@ -2045,19 +2048,24 @@ routes.exam=function(){
   h+='<div class="list">';
   D.steps.forEach((s,i)=>{ h+='<div class="card step" data-say="'+s+'"><span class="n">'+num(i+1)+'</span><div>'+s+'</div></div>'; });
   h+='</div>';
+  h+='<div class="card" style="margin-top:12px"><h3>مواعيد الدورات الامتحانية ٢٠٢٦</h3><table class="tb">'+
+     '<tr><td>الدورة الأولى — يوليو</td><td>من ٥ يوليو إلى ٢٧ أغسطس</td></tr>'+
+     '<tr><td>الدورة الثانية — أكتوبر</td><td>من ١١ أكتوبر إلى ١٢ نوفمبر</td></tr>'+
+     '<tr><td>الدورة الثالثة — يناير</td><td>من ١١ يناير إلى ١٢ فبراير</td></tr>'+
+     '<tr><td>الدورة الرابعة — أبريل</td><td>من ٢٩ مارس إلى ١٤ مايو</td></tr></table>'+
+     '<p class="muted">كل دورة نافذة أسابيع، وليست يومًا واحدًا.</p></div>';
   h+='<div class="card" style="margin-top:12px"><h3>شكل الامتحان</h3><table class="tb">'+
-     '<tr><td>المادة</td><td>لغة عربية — ١٠٠ درجة، ٦٠ دقيقة</td></tr>'+
-     '<tr><td>س١</td><td>كوّن أربع كلمات من الحروف الآتية</td></tr>'+
-     '<tr><td>س٢</td><td>رتّب الكلمات لتكون جملة مفيدة</td></tr>'+
-     '<tr><td>س٣</td><td>اكتب ثلاثة أسطر عن موضوع</td></tr>'+
-     '<tr><td>س٤</td><td>اكتب ما يملى عليك</td></tr>'+
-     '<tr><td>—</td><td>مادة حساب — ١٠٠ درجة</td></tr></table>'+
-     '<p class="muted">الشكل مأخوذ من النماذج الاسترشادية الرسمية للهيئة.</p></div>';
+     '<tr><td>الورقة الأولى</td><td>لغة عربية — مدة الامتحان ساعة</td></tr>'+
+     '<tr><td>الورقة الثانية</td><td>حساب — مدة الامتحان ساعة</td></tr>'+
+     '<tr><td>التصحيح</td><td>كل ورقة تُصحح من ١٠٠ درجة</td></tr>'+
+     '<tr><td>المطلوب</td><td>بطاقة الرقم القومي فقط، ولا يُشترط مؤهل دراسي</td></tr></table>'+
+     '<p class="muted">درجة النجاح لا تُنشر رسميًا — اسأل الفرع.</p></div>';
   h+='<div class="card" style="margin-top:12px"><h3>المصادر الرسمية</h3>'+
      '<p><a href="https://eaea.gov.eg/n/" target="_blank" rel="noopener" data-ext="https://eaea.gov.eg/n/" data-ext-title="الهيئة العامة لتعليم الكبار">الموقع الرسمي للهيئة العامة لتعليم الكبار</a></p>'+
      '<p><a href="https://eaea.gov.eg/n/?p=173" target="_blank" rel="noopener" data-ext="https://eaea.gov.eg/n/?p=173" data-ext-title="استعلام عن النتيجة">استعلام عن النتيجة من موقع الهيئة</a></p>'+
      '<p><a href="https://eaea.gov.eg/n/?p=7689" target="_blank" rel="noopener" data-ext="https://eaea.gov.eg/n/?p=7689" data-ext-title="المناهج التعليمية">المناهج التعليمية</a></p>'+
-     '<p class="muted">الدورات الامتحانية الأربع (يناير، أبريل، يوليو، أكتوبر)، وأصل بطاقة الرقم القومي السارية، ونظام الامتحان الفوري، ومدة إعلان النتيجة: من الدليل الاسترشادي الصادر عن الهيئة العامة لتعليم الكبار (مايو ٢٠٢٢). المستندات الإضافية ليست معلنة على موقع الهيئة — اسأل الفرع.</p></div>';
+     '<p><a href="https://eaea.gov.eg/n/?page_id=549" target="_blank" rel="noopener" data-ext="https://eaea.gov.eg/n/?page_id=549" data-ext-title="المواعيد الرسمية للدورات الامتحانية">المواعيد الرسمية للدورات الامتحانية</a></p>'+
+     '<p class="muted">المواعيد وشكل الامتحان من الصفحات الرسمية للهيئة العامة لتعليم الكبار (مراجعة ديسمبر ٢٠٢٦). الجداول تصدر عن الإدارة العامة لتقييم الأداء. المستندات الإضافية ليست معلنة على الموقع — اسأل الفرع. الخدمة مجانية بحسب صفحات المحافظات الرسمية، ولا تُنشر رسوم على موقع الهيئة.</p></div>';
   h+='<div class="row"><a class="btn amber" href="#/practice">'+UI.practice+'</a></div>';
   view.appendChild(el('<div>'+h+'</div>'));
   bindSay(); say(UI.ins_exam);
@@ -2155,7 +2163,8 @@ routes.finaltest=function(){
       P.testPassed = pass || P.testPassed; save(); grantBadges();
       view.innerHTML='';
       view.appendChild(el('<div class="card done-card"><div class="done-emoji">'+(pass?'🏅':'💪')+'</div>'+
-        '<h2 class="title" style="justify-content:center">'+(pass?'نجحت في الاختبار الشامل':'قربت جدًا')+'</h2>'+
+        '<h2 class="title" style="justify-content:center">'+(pass?'نجحت في الاختبار الشامل':(score>=24?'أنت قريب من النجاح':'تحتاج مراجعة قبل الإعادة'))+'</h2>'+
+        '<p class="sub" style="text-align:center">'+(pass?'أصبحت جاهزًا لامتحان الهيئة':(score>=24?'راجع الدروس التي أخطأت فيها ثم أعد الاختبار':'ابدأ بمراجعة الحروف والحركات، ثم الكلمات، ثم أعد الاختبار'))+'</p>'+
         '<div class="numrow"><div class="numbox"><b>'+num(score)+'</b><span>من '+num(items.length)+'</span></div></div>'+
         '<div class="row"><a class="btn primary" href="#/cert">🏅 '+UI.cert+'</a>'+
         '<a class="btn" href="#/finaltest">🔁 '+UI.retry+'</a></div></div>'));
@@ -2710,7 +2719,10 @@ if('serviceWorker' in navigator){
     });
     var reloaded=false;
     navigator.serviceWorker.addEventListener('controllerchange',function(){
-      if(reloaded) return; reloaded=true; location.reload();
+      if(reloaded) return;
+      var hh=location.hash||'';
+      if(/^#\/(finaltest|test|diag)/.test(hh)){ var b=document.getElementById('swUpd'); if(b){ b.style.display='block'; b.textContent='فيه نسخة جديدة — اضغط للتحديث بعد ما تخلص'; } return; }
+      reloaded=true; location.reload();
     });
     setInterval(function(){ try{ reg.update(); }catch(e){} }, 60000);
   }).catch(function(){});
