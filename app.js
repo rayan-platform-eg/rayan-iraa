@@ -110,9 +110,17 @@ function pickVoice(){
 }
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 let MUTED=false; try{ MUTED=localStorage.getItem('iqra_muted_v1')==='1'; }catch(e){}
+/* قاعدة ريّان: مفيش صوت بيشتغل لوحده من غير دوسة. أول لمسة في الجلسة بتفتح الصوت. */
+var USER_TOUCHED=false;
+var SPEECH_VOL=0.5;      // مستوى هادي: التطبيق لبالغين، مش محتاج صوت عالي
+var SPEECH_RATE=0.9;     // أبطأ شوية من الطبيعي
+function markTouch(){ if(USER_TOUCHED) return; USER_TOUCHED=true; }
+document.addEventListener('pointerdown',markTouch,true);
+document.addEventListener('keydown',markTouch,true);
+document.addEventListener('touchstart',markTouch,true);
 let lastMuteNotice=0;
 function mutedNotice(){ const n=Date.now(); if(n-lastMuteNotice>2500){ lastMuteNotice=n; toast('الصوت مقفول — اضغط على زر الصوت فوق'); } }
-const CACHE_NAME='iqra-v75';
+const CACHE_NAME='iqra-v76';
 let curDrillId='';
 let curAudio=null, sayT=0;
 var CHAIN=null;   // صاحب التشغيل الحالي: أي صوت جديد بياخد الملكية ويلغي أي تتابع قديم
@@ -129,14 +137,15 @@ function say(text, opts){
   try{ window.__lastSaid=text; }catch(e){}
   sayT=Date.now();
   if(MUTED){ mutedNotice(); return; }
+  if(!USER_TOUCHED && !opts.force){ try{ window.__blockedAuto=(window.__blockedAuto||0)+1; }catch(e){} return; }
   const file = AUDIO[text];
   stopVoice();
   if(file){
     try{
       curAudio = new Audio('audio/'+file);
       try{ window.__cur=curAudio; }catch(e){}
-      curAudio.volume = opts.vol||1;
-      try{ curAudio.playbackRate = (typeof RATE==='number'?RATE:1); }catch(e){}
+      curAudio.volume = Math.min(1,(opts.vol||1)*SPEECH_VOL);
+      try{ curAudio.playbackRate = (typeof RATE==='number'?RATE:1)*SPEECH_RATE; }catch(e){}
       const mine=curAudio;
       const p=mine.play();
       if(p&&p.catch) p.catch(function(err){
@@ -710,20 +719,18 @@ function speakStep(it, insText){
   say(q);
 }
 function insForStep(it, noVoice){
-  if(it.kind==='card') return 'استمع إلى الدرس ثم اضغط التالي';
-  if(it.kind==='build') return 'ركّب الكلمة من الحروف';
-  if(it.kind==='drag') return 'اسحب الحروف وركّب الكلمة';
-  if(it.kind==='match') return 'وصّل كل حرف بما يناسبه';
-  if(it.kind==='pic') return 'استمع إلى الجملة، ثم اضغط على الصورة المناسبة';
-  if(it.kind==='wordpick') return 'استمع إلى الكلمة، ثم اضغط على الكلمة الصحيحة';
-  if(it.kind==='match') return 'وصّل كل حرف بكلمته';
+  /* كل تعليمة لازم يكون ليها مقطع صوتي مسجّل — مفيش نص تعليمي من غير صوت */
+  var DRILL=UI.ins_drill||'اسمع، ودوس على اللي سمعته';
+  var BUILD=UI.build||'كوّن الكلمة';
+  if(it.kind==='card') return DRILL;
+  if(it.kind==='build') return BUILD;
+  if(it.kind==='drag') return BUILD;
+  if(it.kind==='match') return BUILD;
+  if(it.kind==='pic') return UI.ins_reading||DRILL;
+  if(it.kind==='wordpick') return UI.ins_reading||DRILL;
   var st=it.stage||'';
-  if(noVoice) return 'اختر الإجابة الصحيحة';
-  if(st==='letters') return 'استمع إلى اسم الحرف ثم اختر شكله';
-  if(st==='shapes') return 'استمع إلى السؤال ثم اختر الشكل الصحيح';
-  if(st==='harakat') return 'استمع إلى الحرف مع الحركة ثم اختر الإجابة الصحيحة';
-  if(/^m_/.test(st)) return 'استمع إلى المسألة ثم اختر الإجابة الصحيحة';
-  return 'استمع إلى السؤال ثم اختر الإجابة الصحيحة';
+  if(st==='dictation') return UI.ins_dictation||DRILL;
+  return DRILL;
 }
 function renderStep(it, title, idx, total, onDone){
   window.IQRA_CURRENT = it;
@@ -1903,7 +1910,7 @@ routes.imla=function(){
   // التقييم بيحصل لوحده: أول ما يرفع صباعه ويقف لحظة، من غير أي زرار
   function scheduleCheck(){
     clearTimeout(autoT);
-    autoT=setTimeout(function(){ if(!drawing && strokes.length) check(); }, 800);
+    autoT=setTimeout(function(){ if(!drawing && strokes.length) check(); }, 650);
   }
   function bgFill(){ g.fillStyle=BG; g.fillRect(0,0,W,H); }
   function drawStroke(st){
@@ -2067,7 +2074,10 @@ routes.imla=function(){
     evaluated=true;
     clearTimeout(autoT);
     var sc=score();
-    var ok=sc.cov>=0.45 && sc.out<=0.60 && sc.bands>=3 && sc.dir && sc.order;
+    // معايير متسامحة: المتعلم بيكتب بإيده، مش بخط مطبعي
+    // الحكم: الحبر لازم يغطي الحرف، وأغلبه على الحرف نفسه (مش شخبطة في الفراغ).
+    // مش بنشترط اتجاه ولا ترتيب، لأن المتعلم ممكن يكتب حرف حرف.
+    var ok=(sc.cov>=0.25 && sc.out<=0.75 && sc.bands>=2);
     var after=wrap.querySelector('#imlaAfter'); after.innerHTML='';
     if(ok){
       stars++; tries=0;
@@ -2806,14 +2816,8 @@ document.addEventListener('click',function(e){
   e.preventDefault();
   openExt(a.getAttribute('data-ext'),a.getAttribute('data-ext-title')||'');
 });
-$('#splashBtn').addEventListener('click',()=>{
-  $('#splash').classList.add('hide');
-  try{ localStorage.setItem('iqra_seen_splash','1'); }catch(e){}
-  actx(); render();
-});
-try{
-  if(localStorage.getItem('iqra_seen_splash')==='1') $('#splash').classList.add('hide');
-}catch(e){}
+/* شاشة البداية اتشالت: التطبيق بيفتح على الرئيسية على طول */
+try{ var sp=document.getElementById('splash'); if(sp) sp.remove(); }catch(e){}
 render();
 setTimeout(function(){ try{ grantBadges(); }catch(e){} }, 400);
 if('serviceWorker' in navigator){

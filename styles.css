@@ -656,3 +656,45 @@ button,input,select,textarea{color:inherit;font-family:inherit}
 #pool .btn,.row .btn{min-height:44px}
 #pool .btn{min-width:44px}
 .board-tools .btn{min-height:44px}
+
+/* ============ طبقة الألوان الزاهية (مراجعة ريّان ١٤ ديسمبر) ============
+   المطلوب: ألوان فاتحة ومشرقة وخفيفة، مش كاتمة. برتقالي فاتح، نبيتي فاتح، أخضر فاتح. */
+:root{
+  --eq-bg:#FFFDF8; --eq-surface:#FFFFFF; --eq-surface-alt:#FFF7EC;
+  --eq-primary:#1E6FB8; --eq-primary-pressed:#175A97; --eq-primary-tint:#E7F2FD;
+  --eq-text:#26313D; --eq-text-secondary:#5C6B7A;
+  --eq-border:#EDE3D2; --eq-border-strong:#CBB99C;
+  --eq-shadow-sm:0 2px 6px rgba(38,49,61,.07); --eq-shadow-md:0 4px 16px rgba(38,49,61,.10);
+  --btn:#1E6FB8; --btn-fg:#FFFFFF;
+  --t-orange:#FFE3C0; --t-orange-b:#F5B461; --t-orange-t:#7A4708;
+  --t-burgundy:#FBD8DE; --t-burgundy-b:#E79AA8; --t-burgundy-t:#8A1F35;
+  --t-green:#D8F2D9; --t-green-b:#8ED294; --t-green-t:#1E6B2C;
+  --t-blue:#DCEDFC; --t-blue-b:#8EC2EA; --t-blue-t:#12507F;
+  --t-amber:#FFF0C6; --t-amber-b:#F0CE72; --t-amber-t:#7A5608;
+}
+body{background:var(--eq-bg);color:var(--eq-text)}
+.hdr{background:#FFFFFF;border-bottom:1px solid var(--eq-border)}
+/* الأقسام: خلفية فاتحة زاهية وحد واضح بلونها، والنص بلون غامق مقروء */
+.tile,.sect{border:2px solid var(--eq-border);box-shadow:var(--eq-shadow-sm)}
+.tile.s-letters{background:var(--t-orange);border-color:var(--t-orange-b)} .tile.s-letters .t-lbl,.tile.s-letters .t-ico{color:var(--t-orange-t)}
+.tile.s-harakat{background:var(--t-burgundy);border-color:var(--t-burgundy-b)} .tile.s-harakat .t-lbl,.tile.s-harakat .t-ico{color:var(--t-burgundy-t)}
+.tile.s-madd{background:var(--t-green);border-color:var(--t-green-b)} .tile.s-madd .t-lbl,.tile.s-madd .t-ico{color:var(--t-green-t)}
+.tile.s-sukun{background:var(--t-blue);border-color:var(--t-blue-b)} .tile.s-sukun .t-lbl,.tile.s-sukun .t-ico{color:var(--t-blue-t)}
+.tile.s-tanween{background:var(--t-amber);border-color:var(--t-amber-b)} .tile.s-tanween .t-lbl,.tile.s-tanween .t-ico{color:var(--t-amber-t)}
+.tile.s-shadda{background:var(--t-burgundy);border-color:var(--t-burgundy-b)} .tile.s-shadda .t-lbl,.tile.s-shadda .t-ico{color:var(--t-burgundy-t)}
+.tile.s-shapes{background:var(--t-orange);border-color:var(--t-orange-b)} .tile.s-shapes .t-lbl,.tile.s-shapes .t-ico{color:var(--t-orange-t)}
+.tile.s-reading{background:var(--t-green);border-color:var(--t-green-b)} .tile.s-reading .t-lbl,.tile.s-reading .t-ico{color:var(--t-green-t)}
+.tile.s-link{background:var(--t-amber);border-color:var(--t-amber-b)} .tile.s-link .t-lbl,.tile.s-link .t-ico{color:var(--t-amber-t)}
+.tile.s-math{background:var(--t-blue);border-color:var(--t-blue-b)} .tile.s-math .t-lbl,.tile.s-math .t-ico{color:var(--t-blue-t)}
+.tile.s-extra{background:#F3F6FA;border-color:#CBD9E6} .tile.s-extra .t-lbl,.tile.s-extra .t-ico{color:#33465C}
+.sect.s-ar{background:var(--t-green);border-color:var(--t-green-b)} .sect.s-ar .sect-lbl,.sect.s-ar .sect-ico{color:var(--t-green-t)}
+.sect.s-math{background:var(--t-blue);border-color:var(--t-blue-b)} .sect.s-math .sect-lbl,.sect.s-math .sect-ico{color:var(--t-blue-t)}
+.today-card{background:linear-gradient(0deg,#FFF6E7,#FFF6E7);border:2px solid var(--t-orange-b)}
+.today-card .tc-lbl,.today-card .tc-day,.today-card .tc-stage{color:#7A4708}
+.today-card.win{background:var(--t-green);border-color:var(--t-green-b)}
+.btn.primary{background:var(--btn);color:#fff;border-color:var(--btn)}
+.btn.amber{background:var(--t-amber);color:var(--t-amber-t);border-color:var(--t-amber-b)}
+.numbox{background:#FFFFFF;border:1px solid var(--eq-border)}
+.opt{background:#FFFFFF;border:2px solid var(--eq-border)}
+.opt.ok{background:var(--t-green);border-color:var(--t-green-b);color:var(--t-green-t)}
+.opt.bad{background:#FDE7E4;border-color:#E79A92;color:#8A1F1F}
